@@ -1,0 +1,281 @@
+#include "command.h"
+#include <glib.h> // GSList, GList, GQueue y GSequence
+#include <stdio.h>
+#include <assert.h>
+
+/***************************** 
+ * scomand: Single Commands
+ 
+ Una secuencia de palabras donde la primera es el comando
+ y las siguientes sus argumentos. Resultan opcionales dos redirectores, uno de entrada y otro de
+ salida. Ejemplos:
+ ls -l Makefile
+ wc archivo.c > estadisticas.txt
+*****************************/
+
+// era o GQueue o GList
+struct scommand_s {
+    GQueue * args; // GQueue maneja ya maneja listas enlazadas. Los comandos de shell son listas enlazadas  
+    char * redir_in;
+    char * redir_out;
+};
+
+/* lista enlazada de lo que hablo:
+ struct GQueue {
+  gpointer head;
+  gpointer tail;
+  guint length;
+}
+*/
+
+/**
+ * @brief Crea un comando nuevo
+ * 
+ * Asigna nueva memoria para el comando, y deja los in,out en NULL para
+ * dejar las redirecciones vacias 
+ *
+ * @returns Comando simple sin cadena y redirecciones vacias.
+*/
+scommand scommand_new(void){
+    scommand result = NULL;
+    printf("hello project");
+    result = malloc(sizeof(struct scommand_s));
+    result->args = g_queue_new();
+    result->redir_in = NULL;
+    result->redir_out = NULL;
+    assert(result != NULL /* && scommand_is_empty (result) && scommand_get_redir_in (result) == NULL && scommand_get_redir_out (result) == NULL */); 
+    return result;
+}
+
+/**
+ * @brief Destruye un comando simple
+ * 
+ * Libera memoria del comando, y se aseguro de hacerlo de manera correcta
+ * 
+ * @returns Comando destruido (NULL)
+ */
+scommand scommand_destroy(scommand self){
+    assert(self != NULL);
+    g_queue_free(self->args);
+
+    if (self->redir_in) {
+        free(self->redir_in);
+    }
+
+    if (self->redir_out) {
+        free(self->redir_out);
+    }
+
+    free(self);
+    self = NULL;
+    assert(self == NULL);
+    return NULL;
+}
+
+
+/* Modificadores */
+/*
+ * Agrega por detrás una cadena a la secuencia de cadenas.
+ *   self: comando simple al cual agregarle la cadena.
+ *   argument: cadena a agregar. El TAD se apropia de la referencia.
+ * Requires: self!=NULL && argument!=NULL
+ * Ensures: !scommand_is_empty()
+ 
+ entran: 
+    scommand_push_back(mi_comando, "ls");
+    scommand_push_back(mi_comando, "-l");
+    scommand_push_back(mi_comando, "/tmp");
+    -> termina como: ls -l /tmp
+ */
+
+ /**
+  * @brief agrega un argumentos a los comandos
+  * 
+  * Agrega los los arguemtnso al final de la lista, se llama:
+  *  scommand_push_back(mi_comando, "ls");
+  *  scommand_push_back(mi_comando, "-l");
+  *  scommand_push_back(mi_comando, "/tmp");
+  * -> termina como: ls -l /tmp
+  * 
+  * @returns comando + argumento
+  */
+ void scommand_push_back(scommand self, char * argument){
+     assert(self != NULL && argument != NULL);
+     g_queue_push_tail(self, argument);
+   //  assert(!scommand_is_empty(self));
+ }
+
+
+// void scommand_pop_front(scommand self){}
+/*
+ * Quita la cadena de adelante de la secuencia de cadenas.
+ *   self: comando simple al cual sacarle la cadena del frente.
+ * Requires: self!=NULL && !scommand_is_empty(self)
+ */
+
+// void scommand_set_redir_in(scommand self, char * filename){}
+// void scommand_set_redir_out(scommand self, char * filename){}
+/*
+ * Define la redirección de entrada (salida).
+ *   self: comando simple al cual establecer la redirección de entrada (salida).
+ *   filename: cadena con el nombre del archivo de la redirección
+ *     o NULL si no se quiere redirección. El TAD se apropia de la referencia.
+ * Requires: self!=NULL
+ */
+
+/* Proyectores */
+
+// bool scommand_is_empty(const scommand self){}
+/*
+ * Indica si la secuencia de cadenas tiene longitud 0.
+ *   self: comando simple a decidir si está vacío.
+ *   Returns: ¿Está vacío de cadenas el comando simple?
+ * Requires: self!=NULL
+ */
+
+// unsigned int scommand_length(const scommand self){}
+/*
+ * Da la longitud de la secuencia cadenas que contiene el comando simple.
+ *   self: comando simple a medir.
+ *   Returns: largo del comando simple.
+ * Requires: self!=NULL
+ * Ensures: (scommand_length(self)==0) == scommand_is_empty()
+ *
+ */
+
+// char * scommand_front(const scommand self){}
+/*
+ * Toma la cadena de adelante de la secuencia de cadenas.
+ *   self: comando simple al cual tomarle la cadena del frente.
+ *   Returns: cadena del frente. La cadena retornada sigue siendo propiedad
+ *     del TAD, y debería considerarse inválida si luego se llaman a
+ *     modificadores del TAD. Hacer una copia si se necesita una cadena propia.
+ * Requires: self!=NULL && !scommand_is_empty(self)
+ * Ensures: result!=NULL
+ */
+
+// char * scommand_get_redir_in(const scommand self){}
+// char * scommand_get_redir_out(const scommand self){}
+/*
+ * Obtiene los nombres de archivos a donde redirigir la entrada (salida).
+ *   self: comando simple a decidir si está vacío.
+ *   Returns: nombre del archivo a donde redirigir la entrada (salida)
+ *  o NULL si no está redirigida.
+ * Requires: self!=NULL
+ */
+
+// char * scommand_to_string(const scommand self){}
+/* Preety printer para hacer debugging/logging.
+ * Genera una representación del comando simple en un string (aka "serializar")
+ *   self: comando simple a convertir.
+ *   Returns: un string con la representación del comando simple similar
+ *     a lo que se escribe en un shell. El llamador es dueño del string
+ *     resultante.
+ * Requires: self!=NULL
+ * Ensures: scommand_is_empty(self) ||
+ *   scommand_get_redir_in(self)==NULL || scommand_get_redir_out(self)==NULL ||
+ *   strlen(result)>0
+ */
+
+/**************************** 
+ * Pipe commands
+  
+ Una tubería (pipeline) es una secuencia de comandos simples conectados por el operador pipe
+(que se corresponde con el símbolo '|') y con un terminador opcional que indica si el shell debe
+esperar la terminación del comando antes de permitir ejecutar uno nuevo.
+*****************************/
+
+// pipeline pipeline_new(void){}
+/*
+ * Nuevo `pipeline', sin comandos simples y establecido para que espere.
+ *   Returns: nuevo pipeline sin comandos simples y que espera.
+ * Ensures: result != NULL
+ *  && pipeline_is_empty(result)
+ *  && pipeline_get_wait(result)
+ */
+
+// pipeline pipeline_destroy(pipeline self){}
+/*
+ * Destruye `self'.
+ *   self: tubería a a destruir.
+ * Requires: self != NULL
+ * Ensures: result == NULL
+ */
+
+/* Modificadores */
+
+// void pipeline_push_back(pipeline self, scommand sc){}
+/*
+ * Agrega por detrás un comando simple a la secuencia.
+ *   self: pipeline al cual agregarle el comando simple.
+ *   sc: comando simple a agregar. El TAD se apropia del comando.
+ * Requires: self!=NULL && sc!=NULL
+ * Ensures: !pipeline_is_empty()
+ */
+
+// void pipeline_pop_front(pipeline self){}
+/*
+ * Quita el comando simple de adelante de la secuencia.
+ *   self: pipeline al cual sacarle el comando simple del frente.
+ *      Destruye el comando extraido.
+ * Requires: self!=NULL && !pipeline_is_empty(self)
+ */
+
+// void pipeline_set_wait(pipeline self, const bool w){}
+/*
+ * Define si el pipeline tiene que esperar o no.
+ *   self: pipeline que quiere ser establecido en su atributo de espera.
+ * Requires: self!=NULL
+ */
+
+/* Proyectores */
+
+// bool pipeline_is_empty(const pipeline self){}
+/*
+ * Indica si la secuencia de comandos simples tiene longitud 0.
+ *   self: pipeline a decidir si está vacío.
+ *   Returns: ¿Está vacío de comandos simples el pipeline?
+ * Requires: self!=NULL
+ */
+
+// unsigned int pipeline_length(const pipeline self){}
+/*
+ * Da la longitud de la secuencia de comandos simples.
+ *   self: pipeline a medir.
+ *   Returns: largo del pipeline.
+ * Requires: self!=NULL
+ * Ensures: (pipeline_length(self)==0) == pipeline_is_empty()
+ *
+ */
+
+// scommand pipeline_front(const pipeline self){}
+/*
+ * Devuelve el comando simple de adelante de la secuencia.
+ *   self: pipeline al cual consultar cual es el comando simple del frente.
+ *   Returns: comando simple del frente. El comando devuelto sigue siendo
+ *      propiedad del TAD.
+ *      El resultado no es un "const scommand" ya que el llamador puede
+ *      hacer modificaciones en el comando, siempre y cuando no lo destruya.
+ * Requires: self!=NULL && !pipeline_is_empty(self)
+ * Ensures: result!=NULL
+ */
+
+// bool pipeline_get_wait(const pipeline self){}
+/*
+ * Consulta si el pipeline tiene que esperar o no.
+ *   self: pipeline a decidir si hay que esperar.
+ *   Returns: ¿Hay que esperar en el pipeline self?
+ * Requires: self!=NULL
+ */
+
+// char * pipeline_to_string(const pipeline self){}
+/* Pretty printer para hacer debugging/logging.
+ * Genera una representación del pipeline en una cadena (aka "serializar").
+ *   self: pipeline a convertir.
+ *   Returns: una cadena con la representación del pipeline similar
+ *     a lo que se escribe en un shell. Debe destruirla el llamador.
+ * Requires: self!=NULL
+ * Ensures: pipeline_is_empty(self) || pipeline_get_wait(self) || strlen(result)>0
+ */
+
+// ! siempre testear con make test-command 

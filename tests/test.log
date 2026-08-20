@@ -1,0 +1,52 @@
+Running suite scommand
+test_scommand.c:20:F:Precondition:test_destroy_null:0: Early exit with return value 0
+test_scommand.c:27:F:Precondition:test_push_back_null:0: Early exit with return value 0
+test_scommand.c:33:F:Precondition:test_push_back_argument_null:0: Early exit with return value 0
+test_scommand.c:41:F:Precondition:test_pop_front_null:0: Early exit with return value 0
+test_scommand.c:47:F:Precondition:test_pop_front_empty:0: Early exit with return value 0
+test_scommand.c:55:F:Precondition:test_set_redir_in_null:0: Early exit with return value 0
+test_scommand.c:61:F:Precondition:test_set_redir_out_null:0: Early exit with return value 0
+test_scommand.c:67:F:Precondition:test_is_empty_null:0: Early exit with return value 0
+test_scommand.c:73:F:Precondition:test_length_null:0: Early exit with return value 0
+test_scommand.c:79:F:Precondition:test_front_null:0: Early exit with return value 0
+test_scommand.c:85:F:Precondition:test_front_empty:0: Early exit with return value 0
+test_scommand.c:93:F:Precondition:test_get_redir_in_null:0: Early exit with return value 0
+test_scommand.c:99:F:Precondition:test_get_redir_out_null:0: Early exit with return value 0
+test_scommand.c:105:F:Precondition:test_to_string_null:0: Early exit with return value 0
+test_scommand.c:113:P:Creation:test_new_destroy:0: Passed
+test_scommand.c:125:F:Creation:test_new_is_empty:0: Assertion 'scommand_is_empty (scmd)' failed
+test_scommand.c:149:F:Functionality:test_adding_emptying:0: Assertion '(i==0) == scommand_is_empty (scmd)' failed
+test_scommand.c:165:F:Functionality:test_adding_emptying_length:0: Assertion 'i == scommand_length (scmd)' failed
+test_scommand.c:196:E:Functionality:test_fifo:0: (after this point) Received signal 11 (Segmentation fault)
+test_scommand.c:216:E:Functionality:test_front_idempotent:0: (after this point) Received signal 11 (Segmentation fault)
+test_scommand.c:227:E:Functionality:test_front_is_back:0: (after this point) Received signal 11 (Segmentation fault)
+test_scommand.c:235:E:Functionality:test_front_is_not_back:0: (after this point) Received signal 11 (Segmentation fault)
+test_scommand.c:244:E:Functionality:test_redir:0: (after this point) Received signal 11 (Segmentation fault)
+test_scommand.c:257:E:Functionality:test_independent_redirs:0: (after this point) Received signal 11 (Segmentation fault)
+test_scommand.c:288:E:Functionality:test_to_string_empty:0: (after this point) Received signal 11 (Segmentation fault)
+test_scommand.c:300:E:Functionality:test_to_string:0: (after this point) Received signal 11 (Segmentation fault)
+Running suite pipeline
+test_pipeline.c:16:F:Precondition:test_destroy_null:0: Early exit with return value 0
+test_pipeline.c:23:F:Precondition:test_push_back_null:0: Early exit with return value 0
+test_pipeline.c:31:F:Precondition:test_push_back_scmd_null:0: Early exit with return value 0
+test_pipeline.c:39:F:Precondition:test_pop_front_null:0: Early exit with return value 0
+test_pipeline.c:45:F:Precondition:test_pop_front_empty:0: Early exit with return value 0
+test_pipeline.c:53:F:Precondition:test_set_wait_null:0: Early exit with return value 0
+test_pipeline.c:59:F:Precondition:test_is_empty_null:0: Early exit with return value 0
+test_pipeline.c:65:F:Precondition:test_length_null:0: Early exit with return value 0
+test_pipeline.c:71:F:Precondition:test_front_null:0: Early exit with return value 0
+test_pipeline.c:77:F:Precondition:test_front_empty:0: Early exit with return value 0
+test_pipeline.c:85:F:Precondition:test_get_wait_null:0: Early exit with return value 0
+test_pipeline.c:91:F:Precondition:test_to_string_null:0: Early exit with return value 0
+test_pipeline.c:99:P:Creation:test_new_destroy:0: Passed
+test_pipeline.c:133:P:Functionality:test_adding_emptying:0: Passed
+test_pipeline.c:143:F:Functionality:test_adding_emptying_length:0: Assertion 'i == pipeline_length (pipe)' failed
+test_pipeline.c:169:F:Functionality:test_fifo:0: Assertion 'pipeline_front (pipe) == scmds[i]' failed
+test_pipeline.c:182:F:Functionality:test_front_idempotent:0: Assertion 'pipeline_front (pipe) == scmd' failed
+test_pipeline.c:192:F:Functionality:test_front_is_back:0: Assertion 'pipeline_front (pipe)==scmd' failed
+test_pipeline.c:203:P:Functionality:test_front_is_not_back:0: Passed
+test_pipeline.c:212:P:Functionality:test_wait:0: Passed
+test_pipeline.c:221:F:Functionality:test_to_string_empty:0: Assertion 'strlen (str) == 0' failed
+test_pipeline.c:247:F:Functionality:test_to_string:0: Assertion 'n==MAX_LENGTH-1' failed
+Results for all suites run:
+10%: Checks: 48, Failures: 35, Errors: 8
