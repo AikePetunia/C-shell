@@ -26,6 +26,7 @@ struct scommand_s {
   gpointer tail;
   guint length;
 }
+  ! LEER: https://docs.gtk.org/glib/struct.Queue.html
 */
 
 /**
@@ -43,7 +44,7 @@ scommand scommand_new(void){
     result->args = g_queue_new();
     result->redir_in = NULL;
     result->redir_out = NULL;
-    assert(result != NULL /* && scommand_is_empty (result) && scommand_get_redir_in (result) == NULL && scommand_get_redir_out (result) == NULL */); 
+    assert(result != NULL  && scommand_is_empty (result) /* && scommand_get_redir_in (result) == NULL && scommand_get_redir_out (result) == NULL */); 
     return result;
 }
 
@@ -74,19 +75,6 @@ scommand scommand_destroy(scommand self){
 
 
 /* Modificadores */
-/*
- * Agrega por detrás una cadena a la secuencia de cadenas.
- *   self: comando simple al cual agregarle la cadena.
- *   argument: cadena a agregar. El TAD se apropia de la referencia.
- * Requires: self!=NULL && argument!=NULL
- * Ensures: !scommand_is_empty()
- 
- entran: 
-    scommand_push_back(mi_comando, "ls");
-    scommand_push_back(mi_comando, "-l");
-    scommand_push_back(mi_comando, "/tmp");
-    -> termina como: ls -l /tmp
- */
 
  /**
   * @brief agrega un argumentos a los comandos
@@ -101,47 +89,75 @@ scommand scommand_destroy(scommand self){
   */
  void scommand_push_back(scommand self, char * argument){
      assert(self != NULL && argument != NULL);
-     g_queue_push_tail(self, argument);
-   //  assert(!scommand_is_empty(self));
+     g_queue_push_tail(self->args, argument);
+     assert(!scommand_is_empty(self));
+ }
+
+/**
+ * @brief Saca el algumento del comando 
+ * 
+ * Borra el argumento de un comando recibido, asegurandose de hacerlo 
+ * correctamente, liberando la memoria ocupada.
+ * 
+ */
+void scommand_pop_front(scommand self){
+    assert(self != NULL && !scommand_is_empty(self));
+    // usamos un puntero pues, no queremos borrar el contenido original
+    char * arg_to_pop = g_queue_pop_head(self->args);
+    free(arg_to_pop);
+}
+
+/**
+ * @brief Prepara el comando de entrada
+ * 
+ * setea el archivo de entrada para el comando especificado
+ * 
+ * ? debería de verificar filename? por que si uno hace `ls > ""` tira  bash: no such file or directory
+ */
+ void scommand_set_redir_in(scommand self, char * filename){
+     assert(self != NULL && !scommand_is_empty(self));
+     self->redir_in = filename;
+     scommand_get_redir_in(self);
+ }
+
+/**
+ * @brief Prepara el comando de salida
+ * 
+ * setea el archivo de salida para el comando especificado
+ * 
+ * ? debería de verificar filename? por que si uno hace `ls > ""` tira  bash: no such file or directory
+ */
+ void scommand_set_redir_out(scommand self, char * filename){
+     assert(self != NULL && !scommand_is_empty(self));
+     self->redir_out = filename;
+     scommand_pop_front(self);
  }
 
 
-// void scommand_pop_front(scommand self){}
-/*
- * Quita la cadena de adelante de la secuencia de cadenas.
- *   self: comando simple al cual sacarle la cadena del frente.
- * Requires: self!=NULL && !scommand_is_empty(self)
- */
-
-// void scommand_set_redir_in(scommand self, char * filename){}
-// void scommand_set_redir_out(scommand self, char * filename){}
-/*
- * Define la redirección de entrada (salida).
- *   self: comando simple al cual establecer la redirección de entrada (salida).
- *   filename: cadena con el nombre del archivo de la redirección
- *     o NULL si no se quiere redirección. El TAD se apropia de la referencia.
- * Requires: self!=NULL
- */
-
 /* Proyectores */
-
-// bool scommand_is_empty(const scommand self){}
-/*
- * Indica si la secuencia de cadenas tiene longitud 0.
- *   self: comando simple a decidir si está vacío.
- *   Returns: ¿Está vacío de cadenas el comando simple?
- * Requires: self!=NULL
+/**
+ * @brief Corrobora si el comando está vacio
+ * 
+ * const significa "read only variable"
+ * 
+ * @return Bool comando si está vacio
  */
+bool scommand_is_empty(const scommand self){
+    assert(self != NULL);
+    return g_queue_is_empty(self->args); // alt, scommand_lenght(self) === 0
+}
 
-// unsigned int scommand_length(const scommand self){}
-/*
- * Da la longitud de la secuencia cadenas que contiene el comando simple.
- *   self: comando simple a medir.
- *   Returns: largo del comando simple.
- * Requires: self!=NULL
- * Ensures: (scommand_length(self)==0) == scommand_is_empty()
- *
+/**
+ * @brief Evalua el largo del comando
+ * 
+ * usa GLib para leer el largo del comando
+ * 
+ * @returns longitud de la secuencia de cadaenas que contiene el comando simple 
  */
+unsigned int scommand_length(const scommand self){
+    assert(self!=NULL)
+    return s_queue_get_length(self);
+}
 
 // char * scommand_front(const scommand self){}
 /*
