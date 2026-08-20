@@ -155,8 +155,8 @@ bool scommand_is_empty(const scommand self){
  * @returns longitud de la secuencia de cadaenas que contiene el comando simple 
  */
 unsigned int scommand_length(const scommand self){
-    assert(self!=NULL)
-    return s_queue_get_length(self);
+    assert(self!=NULL);
+    return g_queue_get_length(self->args);
 }
 
 // char * scommand_front(const scommand self){}
