@@ -44,7 +44,7 @@ scommand scommand_new(void){
     result->args = NULL;
     result->redir_in = NULL;
     result->redir_out = NULL;
-    assert(result != NULL  && scommand_is_empty (result)) /* && scommand_get_redir_in (result) == NULL && scommand_get_redir_out (result) == NULL */); 
+    assert(result != NULL  && scommand_is_empty (result)); /* && scommand_get_redir_in (result) == NULL && scommand_get_redir_out (result) == NULL );*/ 
     return result;
 }
 
@@ -89,7 +89,7 @@ scommand scommand_destroy(scommand self){
   */
  void scommand_push_back(scommand self, char * argument){
      assert(self != NULL && argument != NULL);
-     g_list_append(self->args, argument);
+     self->args = g_list_append(self->args, argument);
      assert(!scommand_is_empty(self));
  }
 
@@ -104,8 +104,7 @@ scommand scommand_destroy(scommand self){
 void scommand_pop_front(scommand self){
     assert(self != NULL && !scommand_is_empty(self));
     // usamos un puntero pues, no queremos borrar el contenido original
-    char * arg_to_pop = g_queue_pop_head(self->args); // g_queue_pop_head elimina el primer elemento y te devuele la cola nueva 
-    free(arg_to_pop);
+    self->args = g_list_remove(self->args, self->args); // g_list_remove elemina un nodo especifico de la lista. Hacemos que el nodo se elemine asi mismo y se guarde el resto.
 }
 
 /**
