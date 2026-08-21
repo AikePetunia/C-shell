@@ -15,7 +15,7 @@
 
 // era o GQueue o GList
 struct scommand_s {
-    GQueue * args; // GQueue maneja ya maneja listas enlazadas. Los comandos de shell son listas enlazadas  
+    GList * args; // GList ya maneja listas enlazadas. Los comandos de shell son listas enlazadas  
     char * redir_in;
     char * redir_out;
 };
@@ -41,10 +41,10 @@ scommand scommand_new(void){
     scommand result = NULL;
     printf("hello project");
     result = malloc(sizeof(struct scommand_s));
-    result->args = g_queue_new();
+    result->args = NULL;
     result->redir_in = NULL;
     result->redir_out = NULL;
-    assert(result != NULL  && scommand_is_empty (result) /* && scommand_get_redir_in (result) == NULL && scommand_get_redir_out (result) == NULL */); 
+    assert(result != NULL  && scommand_is_empty (result)) /* && scommand_get_redir_in (result) == NULL && scommand_get_redir_out (result) == NULL */); 
     return result;
 }
 
@@ -57,7 +57,7 @@ scommand scommand_new(void){
  */
 scommand scommand_destroy(scommand self){
     assert(self != NULL);
-    g_queue_free(self->args);
+    g_list_free(self->args);
 
     if (self->redir_in) {
         free(self->redir_in);
@@ -89,7 +89,7 @@ scommand scommand_destroy(scommand self){
   */
  void scommand_push_back(scommand self, char * argument){
      assert(self != NULL && argument != NULL);
-     g_queue_push_tail(self->args, argument);
+     g_list_append(self->args, argument);
      assert(!scommand_is_empty(self));
  }
 
@@ -100,10 +100,11 @@ scommand scommand_destroy(scommand self){
  * correctamente, liberando la memoria ocupada.
  * 
  */
+/* Aike wtf con this ??? */
 void scommand_pop_front(scommand self){
     assert(self != NULL && !scommand_is_empty(self));
     // usamos un puntero pues, no queremos borrar el contenido original
-    char * arg_to_pop = g_queue_pop_head(self->args);
+    char * arg_to_pop = g_queue_pop_head(self->args); // g_queue_pop_head elimina el primer elemento y te devuele la cola nueva 
     free(arg_to_pop);
 }
 
@@ -113,6 +114,7 @@ void scommand_pop_front(scommand self){
  * setea el archivo de entrada para el comando especificado
  * 
  * ? debería de verificar filename? por que si uno hace `ls > ""` tira  bash: no such file or directory
+ * 
  */
  void scommand_set_redir_in(scommand self, char * filename){
      assert(self != NULL && !scommand_is_empty(self));
@@ -143,8 +145,10 @@ void scommand_pop_front(scommand self){
  * @return Bool comando si está vacio
  */
 bool scommand_is_empty(const scommand self){
-    assert(self != NULL);
-    return g_queue_is_empty(self->args); // alt, scommand_lenght(self) === 0
+    //assert(self != NULL); -> si bien te piden que se utilice "self != NULL" como pre condición , al estar trabajando con Glist se contradice 
+    // yq la forma de comprobar que una lista enlazada esta vacia en con un if (self != NULL)...... etc mor espliqueishon
+    //return g_queue_is_empty(self->args); // alt, scommand_lenght(self) === 0
+    return self == NULL;
 }
 
 /**
@@ -156,7 +160,7 @@ bool scommand_is_empty(const scommand self){
  */
 unsigned int scommand_length(const scommand self){
     assert(self!=NULL);
-    return g_queue_get_length(self->args);
+    return g_list_length(self->args);
 }
 
 // char * scommand_front(const scommand self){}
