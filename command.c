@@ -104,7 +104,7 @@ scommand scommand_destroy(scommand self){
 void scommand_pop_front(scommand self){
     assert(self != NULL && !scommand_is_empty(self));
     // usamos un puntero pues, no queremos borrar el contenido original
-    self->args = g_list_remove(self->args, self->args); // g_list_remove elemina un nodo especifico de la lista. Hacemos que el nodo se elemine asi mismo y se guarde el resto.
+    self->args = g_list_remove_link(self->args, self->args); // g_list_remove elemina un nodo especifico de la lista. Hacemos que el nodo se elemine asi mismo y se guarde el resto.
 }
 
 /**
