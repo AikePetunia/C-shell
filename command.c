@@ -174,8 +174,14 @@ unsigned int scommand_length(const scommand self){
  * Ensures: result!=NULL
  */
 
-// char * scommand_get_redir_in(const scommand self){}
-// char * scommand_get_redir_out(const scommand self){}
+char * scommand_get_redir_in(const scommand self){
+    assert(self != NULL);
+    return self->redir_in;
+}
+char * scommand_get_redir_out(const scommand self){
+    assert(self != NULL);
+    return self->redir_out;
+}
 /*
  * Obtiene los nombres de archivos a donde redirigir la entrada (salida).
  *   self: comando simple a decidir si está vacío.
