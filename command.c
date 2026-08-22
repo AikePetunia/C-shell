@@ -101,10 +101,15 @@ scommand scommand_destroy(scommand self){
  * 
  */
 /* Aike wtf con this ??? */
-void scommand_pop_front(scommand self){
+void scommand_pop_front(scommand self) {
     assert(self != NULL && !scommand_is_empty(self));
-    // usamos un puntero pues, no queremos borrar el contenido original
-    self->args = g_list_remove_link(self->args, self->args); // g_list_remove elemina un nodo especifico de la lista. Hacemos que el nodo se elemine asi mismo y se guarde el resto.
+
+    // Liberar el string apuntada por el primer nodo
+    char *front_str = (char *) self->args->data;
+    free(front_str);
+
+    // Eliminar el nodo de la lista
+    self->args = g_list_delete_link(self->args, self->args);
 }
 
 /**
@@ -233,19 +238,17 @@ esperar la terminación del comando antes de permitir ejecutar uno nuevo.
 *****************************/
 
 struct pipeline_s {
-    scommand * args; 
+    GList * scmds; 
     bool wait;
 };
 
 pipeline pipeline_new(void){
-    
-
     pipeline result = malloc(sizeof(struct pipeline_s));//  memoria para crear la pipeline
     assert(result != NULL );
-    result->args = NULL;
-    result->wait = true; // espera el comando .... Pero si esta en el assert es medio al pedo
+    result->scmds = NULL;
+    result->wait = true;
+    assert(result != NULL  && pipeline_is_empty(result) && pipeline_get_wait(result));
     return result;
-
 }
 /*
  * Nuevo `pipeline', sin comandos simples y establecido para que espere.
@@ -255,7 +258,16 @@ pipeline pipeline_new(void){
  *  && pipeline_get_wait(result)
  */
 
-// pipeline pipeline_destroy(pipeline self){}
+pipeline pipeline_destroy(pipeline self){
+    assert(self != NULL);
+
+    g_list_free_full(self->scmds, scommand_destroy);
+    
+    free(self);
+    self = NULL;
+
+    return NULL;
+}
 /*
  * Destruye `self'.
  *   self: tubería a a destruir.
@@ -265,7 +277,11 @@ pipeline pipeline_new(void){
 
 /* Modificadores */
 
-// void pipeline_push_back(pipeline self, scommand sc){}
+void pipeline_push_back(pipeline self, scommand sc){
+    assert(self!=NULL && sc!=NULL);
+    self->scmds = g_list_append(self->scmds,sc);
+    assert(!pipeline_is_empty(self));
+}
 /*
  * Agrega por detrás un comando simple a la secuencia.
  *   self: pipeline al cual agregarle el comando simple.
@@ -274,7 +290,14 @@ pipeline pipeline_new(void){
  * Ensures: !pipeline_is_empty()
  */
 
-// void pipeline_pop_front(pipeline self){}
+void pipeline_pop_front(pipeline self){
+    assert(self!=NULL && !pipeline_is_empty(self));
+
+    scommand front_scmd = self->scmds->data;
+    scommand_destroy(front_scmd);
+
+    self->scmds = g_list_delete_link(self->scmds, self->scmds);
+}
 /*
  * Quita el comando simple de adelante de la secuencia.
  *   self: pipeline al cual sacarle el comando simple del frente.
@@ -282,7 +305,11 @@ pipeline pipeline_new(void){
  * Requires: self!=NULL && !pipeline_is_empty(self)
  */
 
-// void pipeline_set_wait(pipeline self, const bool w){}
+void pipeline_set_wait(pipeline self, const bool w){
+    assert(self!=NULL);
+
+    self->wait = w;
+}
 /*
  * Define si el pipeline tiene que esperar o no.
  *   self: pipeline que quiere ser establecido en su atributo de espera.
@@ -292,11 +319,9 @@ pipeline pipeline_new(void){
 /* Proyectores */
 
 bool pipeline_is_empty(const pipeline self){
-    bool result ;
-    if (self == NULL){
-        result = true;
-    }
-    return result;
+    assert(self != NULL);
+
+    return self->scmds == NULL;
 }
 /*
  * Indica si la secuencia de comandos simples tiene longitud 0.
@@ -305,7 +330,10 @@ bool pipeline_is_empty(const pipeline self){
  * Requires: self!=NULL
  */
 
-// unsigned int pipeline_length(const pipeline self){}
+unsigned int pipeline_length(const pipeline self){
+    assert(self != NULL);
+    return g_list_length(self->scmds);
+}
 /*
  * Da la longitud de la secuencia de comandos simples.
  *   self: pipeline a medir.
@@ -315,7 +343,11 @@ bool pipeline_is_empty(const pipeline self){
  *
  */
 
-// scommand pipeline_front(const pipeline self){}
+scommand pipeline_front(const pipeline self){
+    assert(self!=NULL && !pipeline_is_empty(self));
+
+    return (scommand) self->scmds->data;
+}
 /*
  * Devuelve el comando simple de adelante de la secuencia.
  *   self: pipeline al cual consultar cual es el comando simple del frente.
@@ -327,7 +359,11 @@ bool pipeline_is_empty(const pipeline self){
  * Ensures: result!=NULL
  */
 
-//bool pipeline_get_wait(const pipeline self){}
+bool pipeline_get_wait(const pipeline self){
+    assert(self!=NULL);
+
+    return self->wait;
+}
 /*
  * Consulta si el pipeline tiene que esperar o no.
  *   self: pipeline a decidir si hay que esperar.
