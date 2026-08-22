@@ -2,6 +2,7 @@
 #include <glib.h> // GSList, GList, GQueue y GSequence
 #include <stdio.h>
 #include <assert.h>
+#include "strextra.h"
 
 /***************************** 
  * scomand: Single Commands
@@ -39,7 +40,6 @@ struct scommand_s {
 */
 scommand scommand_new(void){
     scommand result = NULL;
-    printf("hello project");
     result = malloc(sizeof(struct scommand_s));
     result->args = NULL;
     result->redir_in = NULL;
@@ -57,19 +57,12 @@ scommand scommand_new(void){
  */
 scommand scommand_destroy(scommand self){
     assert(self != NULL);
-    g_list_free(self->args);
+    g_list_free_full(self->args, free);
 
-    if (self->redir_in) {
-        free(self->redir_in);
-    }
-
-    if (self->redir_out) {
-        free(self->redir_out);
-    }
-
+    free(self->redir_in);
+    free(self->redir_out);
     free(self);
-    self = NULL;
-    assert(self == NULL);
+
     return NULL;
 }
 
@@ -100,7 +93,6 @@ scommand scommand_destroy(scommand self){
  * correctamente, liberando la memoria ocupada.
  * 
  */
-/* Aike wtf con this ??? */
 void scommand_pop_front(scommand self) {
     assert(self != NULL && !scommand_is_empty(self));
 
@@ -121,9 +113,8 @@ void scommand_pop_front(scommand self) {
  * 
  */
  void scommand_set_redir_in(scommand self, char * filename){
-     assert(self != NULL && !scommand_is_empty(self));
-     self->redir_in = filename;
-     scommand_get_redir_in(self);
+    assert(self != NULL);
+    self->redir_in = filename;
  }
 
 /**
@@ -134,9 +125,8 @@ void scommand_pop_front(scommand self) {
  * ? debería de verificar filename? por que si uno hace `ls > ""` tira  bash: no such file or directory
  */
  void scommand_set_redir_out(scommand self, char * filename){
-     assert(self != NULL && !scommand_is_empty(self));
-     self->redir_out = filename;
-     scommand_pop_front(self);
+    assert(self != NULL);
+    self->redir_out = filename;
  }
 
 
@@ -149,10 +139,9 @@ void scommand_pop_front(scommand self) {
  * @return Bool comando si está vacio
  */
 bool scommand_is_empty(const scommand self){
-    //assert(self != NULL); -> si bien te piden que se utilice "self != NULL" como pre condición , al estar trabajando con Glist se contradice 
-    // yq la forma de comprobar que una lista enlazada esta vacia en con un if (self != NULL)...... etc mor espliqueishon
-    //return g_queue_is_empty(self->args); // alt, scommand_lenght(self) === 0
-    return self == NULL;
+    assert(self != NULL);
+
+    return self->args == NULL;
 }
 
 /**
@@ -202,20 +191,46 @@ char * scommand_get_redir_out(const scommand self){
 
 char * scommand_to_string(const scommand self){
     assert(self != NULL);
-    char *cstring = malloc(200); //default para poner algo
-    int posicion = 0;
+    char *result = strmerge("", "");
+    
     GList * nodo = self->args;
     while(nodo != NULL){
-        posicion += snprintf(cstring + posicion, 200 - posicion, "%s ", (char *) nodo->data);
+        char *tmp1 = strmerge(result, (char *) nodo->data);
+        free(result);
+
+        char *tmp2 = strmerge(tmp1, " ");
+        free(tmp1);
+
+        result = tmp2;
         nodo = nodo->next;
     }
-    if(self->redir_in != NULL){
-        posicion += snprintf(cstring + posicion, 200 - posicion, "> %s ", self->redir_in);
+    if (self->redir_in != NULL) {
+        char *tmp1 = strmerge(result, "< ");
+        free(result);
+
+        char *tmp2 = strmerge(tmp1, self->redir_in);
+        free(tmp1);
+
+        char *tmp3 = strmerge(tmp2, " ");
+        free(tmp2);
+
+        result = tmp3;
     }
-    if(self->redir_out != NULL){
-        posicion += snprintf(cstring + posicion, 200 - posicion, "< %s", self->redir_out);
+
+    if (self->redir_out != NULL) {
+        char *tmp1 = strmerge(result, "> ");
+        free(result);
+
+        char *tmp2 = strmerge(tmp1, self->redir_out);
+        free(tmp1);
+
+        char *tmp3 = strmerge(tmp2, " ");
+        free(tmp2);
+
+        result = tmp3;
     }
-    return cstring;
+
+    return result;
 }
 /* Preety printer para hacer debugging/logging.
  * Genera una representación del comando simple en un string (aka "serializar")
@@ -261,11 +276,16 @@ pipeline pipeline_new(void){
 pipeline pipeline_destroy(pipeline self){
     assert(self != NULL);
 
-    g_list_free_full(self->scmds, scommand_destroy);
-    
-    free(self);
-    self = NULL;
+    GList* nodo = self->scmds;
 
+    while (nodo != NULL) {
+        scommand_destroy(nodo->data);
+        nodo = nodo->next;
+    }
+
+    g_list_free(self->scmds);
+
+    free(self);
     return NULL;
 }
 /*
@@ -371,7 +391,42 @@ bool pipeline_get_wait(const pipeline self){
  * Requires: self!=NULL
  */
 
-// char * pipeline_to_string(const pipeline self){}
+char * pipeline_to_string(const pipeline self) {
+    assert(self != NULL);
+    char *result = strmerge("",""); 
+
+    GList * nodo = self->scmds;
+
+    while(nodo != NULL){
+        // Guardo el comando actual en un string
+        char* cmd_actual = scommand_to_string(nodo->data);
+        // Lo concateno con el resultado en una variable temporal
+        char* tmp1 = strmerge(result, cmd_actual);
+        free(result);
+        free(cmd_actual);
+
+        // Le ponemos un pipe si hay un comando después
+        if (nodo->next != NULL) {
+            char *tmp2 = strmerge(tmp1, " | ");
+            free(tmp1);
+            result = tmp2;
+        } else {
+            result = tmp1;
+        }
+
+        nodo = nodo->next;
+    }
+
+    // Si no hay que esperar el proceso, agregar el & final
+    if (!self->wait) {
+        char *tmp = strmerge(result, " &");
+        free(result);
+        result = tmp;
+    }
+    
+    return result;
+}
+
 /* Pretty printer para hacer debugging/logging.
  * Genera una representación del pipeline en una cadena (aka "serializar").
  *   self: pipeline a convertir.
