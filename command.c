@@ -162,7 +162,13 @@ unsigned int scommand_length(const scommand self){
     return g_list_length(self->args);
 }
 
-// char * scommand_front(const scommand self){}
+char * scommand_front(const scommand self){
+
+    assert(self!=NULL && !scommand_is_empty(self));
+    char * frs_args = self->args->data;
+    return frs_args;
+}
+
 /*
  * Toma la cadena de adelante de la secuencia de cadenas.
  *   self: comando simple al cual tomarle la cadena del frente.
@@ -189,7 +195,7 @@ char * scommand_get_redir_out(const scommand self){
  * Requires: self!=NULL
  */
 
-// char * scommand_to_string(const scommand self){}
+//char * scommand_to_string(const scommand self){}
 /* Preety printer para hacer debugging/logging.
  * Genera una representación del comando simple en un string (aka "serializar")
  *   self: comando simple a convertir.
@@ -210,7 +216,22 @@ char * scommand_get_redir_out(const scommand self){
 esperar la terminación del comando antes de permitir ejecutar uno nuevo.
 *****************************/
 
-// pipeline pipeline_new(void){}
+struct pipeline_s {
+
+    scommand * args; 
+    bool aux;
+};
+
+pipeline pipeline_new(void){
+    
+
+    pipeline result = malloc(sizeof(struct pipeline_s));//  memoria para crear la pipeline
+    assert(result != NULL );
+    result->args = NULL;
+    result->aux = true; // espera el comando .... Pero si esta en el assert es medio al pedo
+    return result;
+
+}
 /*
  * Nuevo `pipeline', sin comandos simples y establecido para que espere.
  *   Returns: nuevo pipeline sin comandos simples y que espera.
@@ -255,7 +276,13 @@ esperar la terminación del comando antes de permitir ejecutar uno nuevo.
 
 /* Proyectores */
 
-// bool pipeline_is_empty(const pipeline self){}
+bool pipeline_is_empty(const pipeline self){
+    bool result ;
+    if (self == NULL){
+        result = true;
+    }
+    return result;
+}
 /*
  * Indica si la secuencia de comandos simples tiene longitud 0.
  *   self: pipeline a decidir si está vacío.
@@ -285,7 +312,7 @@ esperar la terminación del comando antes de permitir ejecutar uno nuevo.
  * Ensures: result!=NULL
  */
 
-// bool pipeline_get_wait(const pipeline self){}
+//bool pipeline_get_wait(const pipeline self){}
 /*
  * Consulta si el pipeline tiene que esperar o no.
  *   self: pipeline a decidir si hay que esperar.
