@@ -195,7 +195,23 @@ char * scommand_get_redir_out(const scommand self){
  * Requires: self!=NULL
  */
 
-//char * scommand_to_string(const scommand self){}
+char * scommand_to_string(const scommand self){
+    assert(self != NULL);
+    char *cstring = malloc(200); //default para poner algo
+    int posicion = 0;
+    GList * nodo = self->args;
+    while(nodo != NULL){
+        posicion += snprintf(cstring + posicion, 200 - posicion, "%s ", (char *) nodo->data);
+        nodo = nodo->next;
+    }
+    if(self->redir_in != NULL){
+        posicion += snprintf(cstring + posicion, 200 - posicion, "> %s ", self->redir_in);
+    }
+    if(self->redir_out != NULL){
+        posicion += snprintf(cstring + posicion, 200 - posicion, "< %s", self->redir_out);
+    }
+    return cstring;
+}
 /* Preety printer para hacer debugging/logging.
  * Genera una representación del comando simple en un string (aka "serializar")
  *   self: comando simple a convertir.
@@ -217,9 +233,8 @@ esperar la terminación del comando antes de permitir ejecutar uno nuevo.
 *****************************/
 
 struct pipeline_s {
-
     scommand * args; 
-    bool aux;
+    bool wait;
 };
 
 pipeline pipeline_new(void){
@@ -228,7 +243,7 @@ pipeline pipeline_new(void){
     pipeline result = malloc(sizeof(struct pipeline_s));//  memoria para crear la pipeline
     assert(result != NULL );
     result->args = NULL;
-    result->aux = true; // espera el comando .... Pero si esta en el assert es medio al pedo
+    result->wait = true; // espera el comando .... Pero si esta en el assert es medio al pedo
     return result;
 
 }
