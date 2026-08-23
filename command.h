@@ -61,7 +61,7 @@ void scommand_push_back(scommand self, char * argument);
  */
 
 void scommand_pop_front(scommand self);
-/*
+/* 
  * Quita la cadena de adelante de la secuencia de cadenas.
  *   self: comando simple al cual sacarle la cadena del frente.
  * Requires: self!=NULL && !scommand_is_empty(self)

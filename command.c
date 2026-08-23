@@ -14,37 +14,47 @@
  wc archivo.c > estadisticas.txt
 *****************************/
 
-// era o GQueue o GList
+/**
+ * @brief Estructura de un comando simple
+ * 
+ * Mantiene la lista de argumentos del comando y las rutas 
+ * de los archivos para las redirecciones (si existen).
+ */
 struct scommand_s {
-    GList * args; // GList ya maneja listas enlazadas. Los comandos de shell son listas enlazadas  
-    char * redir_in;
-    char * redir_out;
-};
-
-/* lista enlazada de lo que hablo:
- struct GQueue {
-  gpointer head;
-  gpointer tail;
-  guint length;
+    GList * args;         // Lista enlazada de strings con los argumentos (el 1ro es el comando) 
+    char * redir_in;      // Archivo de redirección de entrada (NULL si no hay) 
+    char * redir_out;     // Archivo de redirección de salida (NULL si no hay) 
 }
-  ! LEER: https://docs.gtk.org/glib/struct.Queue.html
+
+/*
+struct GList {
+  gpointer data;
+  gpointer next;
+  gpointer prev;
+}
+  ! LEER: https://docs.gtk.org/glib/struct.List.html (para metodos, funciones, helpers, etc)
 */
 
 /**
- * @brief Crea un comando nuevo
+ * @brief Crea un comando nuevo vacio
  * 
  * Asigna nueva memoria para el comando, y deja los in,out en NULL para
  * dejar las redirecciones vacias 
  *
  * @returns Comando simple sin cadena y redirecciones vacias.
+ * 
+ * Ensures: result != NULL && scommand_is_empty (result) &&
+ *  scommand_get_redir_in (result) == NULL &&
+ *  scommand_get_redir_out (result) == NULL
 */
-scommand scommand_new(void){
+scommand scommand_new(void) {
     scommand result = NULL;
+    // para crear un nuevo comando me debo asegurar alojar un espacio en memoria y inicializar todo el struct como null
     result = malloc(sizeof(struct scommand_s));
     result->args = NULL;
     result->redir_in = NULL;
     result->redir_out = NULL;
-    assert(result != NULL  && scommand_is_empty (result)); /* && scommand_get_redir_in (result) == NULL && scommand_get_redir_out (result) == NULL );*/ 
+    assert(result != NULL && scommand_is_empty(result) && scommand_get_redir_in(result) == NULL && scommand_get_redir_out(result) == NULL);
     return result;
 }
 
@@ -53,7 +63,12 @@ scommand scommand_new(void){
  * 
  * Libera memoria del comando, y se aseguro de hacerlo de manera correcta
  * 
+ * @param self Comando simple a destruir y liberar
+ * 
  * @returns Comando destruido (NULL)
+ * 
+ * Requires: self != NULL
+ * Ensures: result == NULL
  */
 scommand scommand_destroy(scommand self){
     assert(self != NULL);
@@ -78,7 +93,13 @@ scommand scommand_destroy(scommand self){
   *  scommand_push_back(mi_comando, "/tmp");
   * -> termina como: ls -l /tmp
   * 
+  * @param self Comando simple al que se le agrega el argumento
+  * @param argument Argumento que iria junto al comando
+  * 
   * @returns comando + argumento
+  * Requires: self!=NULL && argument!=NULL
+  * Ensures: !scommand_is_empty()
+  * 
   */
  void scommand_push_back(scommand self, char * argument){
      assert(self != NULL && argument != NULL);
@@ -87,11 +108,12 @@ scommand scommand_destroy(scommand self){
  }
 
 /**
- * @brief Saca el algumento del comando 
+ * @brief Saca el argumento del comando dado
  * 
  * Borra el argumento de un comando recibido, asegurandose de hacerlo 
  * correctamente, liberando la memoria ocupada.
  * 
+ * Requires: self!=NULL && !scommand_is_empty(self)
  */
 void scommand_pop_front(scommand self) {
     assert(self != NULL && !scommand_is_empty(self));
@@ -105,12 +127,11 @@ void scommand_pop_front(scommand self) {
 }
 
 /**
- * @brief Prepara el comando de entrada
+ * @brief define la redireccion de entrada
  * 
- * setea el archivo de entrada para el comando especificado
+ * recibe un comando simple, estableciento su redireccion de entrada
  * 
- * ? debería de verificar filename? por que si uno hace `ls > ""` tira  bash: no such file or directory
- * 
+ * Requires: self!=NULL
  */
  void scommand_set_redir_in(scommand self, char * filename){
     assert(self != NULL);
@@ -118,11 +139,11 @@ void scommand_pop_front(scommand self) {
  }
 
 /**
- * @brief Prepara el comando de salida
+ * @brief define la redireccion de salida
  * 
- * setea el archivo de salida para el comando especificado
+ * recibe un comando simple, estableciento su redireccion de salida
  * 
- * ? debería de verificar filename? por que si uno hace `ls > ""` tira  bash: no such file or directory
+ * Requires: self!=NULL
  */
  void scommand_set_redir_out(scommand self, char * filename){
     assert(self != NULL);
@@ -131,17 +152,18 @@ void scommand_pop_front(scommand self) {
 
 
 /* Proyectores */
+
 /**
- * @brief Corrobora si el comando está vacio
+ * @brief Corrobora si el comando está vacio (longitud 0)
  * 
- * const significa "read only variable"
- * 
- * @return Bool comando si está vacio
+ * @param self Comando simple a corroborar si está vacio (const, read only variable)
+ *
+ * @return Bool de si el comando está vacio o no
+ * Requires: self!=NULL
  */
 bool scommand_is_empty(const scommand self){
     assert(self != NULL);
-
-    return self->args == NULL;
+    return (scommand_length(self) == 0);
 }
 
 /**
@@ -149,46 +171,88 @@ bool scommand_is_empty(const scommand self){
  * 
  * usa GLib para leer el largo del comando
  * 
+ * @param self Comando simple a consultar (const, read only variable)
+ * 
  * @returns longitud de la secuencia de cadaenas que contiene el comando simple 
+ * 
+ * Requires: self!=NULL
+ * Ensures: (scommand_length(self)==0) == scommand_is_empty()
  */
 unsigned int scommand_length(const scommand self){
     assert(self!=NULL);
     return g_list_length(self->args);
 }
 
+/**
+ * @brief obtiene el primer elemento del comando (su nombre)
+ * 
+ * @param self Comando simple a consultar.
+ * 
+ * @return puntero al string del frente del comando simple.
+ * 
+ * Requires: self != NULL && !scommand_is_empty(self)
+ * Ensures: result != NULL
+ */
 char * scommand_front(const scommand self){
-
     assert(self!=NULL && !scommand_is_empty(self));
     char * frs_args = self->args->data;
     return frs_args;
 }
 
-/*
- * Toma la cadena de adelante de la secuencia de cadenas.
- *   self: comando simple al cual tomarle la cadena del frente.
- *   Returns: cadena del frente. La cadena retornada sigue siendo propiedad
- *     del TAD, y debería considerarse inválida si luego se llaman a
- *     modificadores del TAD. Hacer una copia si se necesita una cadena propia.
- * Requires: self!=NULL && !scommand_is_empty(self)
- * Ensures: result!=NULL
- */
-
+ /**
+  * @brief Obtiene los nombres de archivos a donde redirigir la entrada
+  * 
+  * @param self Comando simple a convertir (const, read only variable)
+  * 
+  * @returns el archivo de entrada
+  *  Requires: self!=NULL
+  */
 char * scommand_get_redir_in(const scommand self){
     assert(self != NULL);
     return self->redir_in;
 }
+
+ /**
+  * @brief Obtiene los nombres de archivos a donde redirigir la salida
+  * 
+  * @param self Comando simple a convertir (const, read only variable)
+  * 
+  * @returns el archivo de salida
+  * Requires: self!=NULL
+  */
 char * scommand_get_redir_out(const scommand self){
     assert(self != NULL);
     return self->redir_out;
 }
-/*
- * Obtiene los nombres de archivos a donde redirigir la entrada (salida).
- *   self: comando simple a decidir si está vacío.
- *   Returns: nombre del archivo a donde redirigir la entrada (salida)
- *  o NULL si no está redirigida.
+
+/* Preety printer para hacer debugging/logging.
+ * Genera una representación del comando simple en un string (aka "serializar")
+ *   self: comando simple a convertir.
+ *   Returns: un string con la representación del comando simple similar
+ *     a lo que se escribe en un shell. El llamador es dueño del string
+ *     resultante.
  * Requires: self!=NULL
+ * Ensures: scommand_is_empty(self) ||
+ *   scommand_get_redir_in(self)==NULL || scommand_get_redir_out(self)==NULL ||
+ *   strlen(result)>0
  */
 
+/**
+ * @brief Serializa un comando simple en un string.
+ * 
+ * Recorre cada argumento y redirección del comando recibido, convirtiendolo 
+ * a un formato de texto plano, ideal para debugging o logging estilo pretty printer
+ * 
+ * @param self Comando simple a convertir (const, read only variable)
+ * 
+ * @return String con el comando serializado. IMPORTANTE: El llamador es 
+ * dueño de este string y debe liberar su memoria haciendo free().
+ * 
+ * Requires: self!=NULL
+ * Ensures: scommand_is_empty(self) ||
+ *   scommand_get_redir_in(self)==NULL || scommand_get_redir_out(self)==NULL ||
+ *   strlen(result)>0
+ */
 char * scommand_to_string(const scommand self){
     assert(self != NULL);
     char *result = strmerge("", "");
@@ -232,17 +296,7 @@ char * scommand_to_string(const scommand self){
 
     return result;
 }
-/* Preety printer para hacer debugging/logging.
- * Genera una representación del comando simple en un string (aka "serializar")
- *   self: comando simple a convertir.
- *   Returns: un string con la representación del comando simple similar
- *     a lo que se escribe en un shell. El llamador es dueño del string
- *     resultante.
- * Requires: self!=NULL
- * Ensures: scommand_is_empty(self) ||
- *   scommand_get_redir_in(self)==NULL || scommand_get_redir_out(self)==NULL ||
- *   strlen(result)>0
- */
+
 
 /**************************** 
  * Pipe commands
@@ -370,7 +424,7 @@ scommand pipeline_front(const pipeline self){
 }
 /*
  * Devuelve el comando simple de adelante de la secuencia.
- *   self: pipeline al cual consultar cual es el comando simple del frente.
+ *   self: pipeline al cual convertir cual es el comando simple del frente.
  *   Returns: comando simple del frente. El comando devuelto sigue siendo
  *      propiedad del TAD.
  *      El resultado no es un "const scommand" ya que el llamador puede
