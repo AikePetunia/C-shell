@@ -225,18 +225,6 @@ char * scommand_get_redir_out(const scommand self){
     return self->redir_out;
 }
 
-/* Preety printer para hacer debugging/logging.
- * Genera una representación del comando simple en un string (aka "serializar")
- *   self: comando simple a convertir.
- *   Returns: un string con la representación del comando simple similar
- *     a lo que se escribe en un shell. El llamador es dueño del string
- *     resultante.
- * Requires: self!=NULL
- * Ensures: scommand_is_empty(self) ||
- *   scommand_get_redir_in(self)==NULL || scommand_get_redir_out(self)==NULL ||
- *   strlen(result)>0
- */
-
 /**
  * @brief Serializa un comando simple en un string.
  * 
