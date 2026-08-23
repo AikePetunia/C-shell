@@ -23,8 +23,8 @@
 struct scommand_s {
     GList * args;         // Lista enlazada de strings con los argumentos (el 1ro es el comando) 
     char * redir_in;      // Archivo de redirección de entrada (NULL si no hay) 
-    char * redir_out;     // Archivo de redirección de salida (NULL si no hay) 
-}
+    char * redir_out;     // Archivo de redirección de salida (NULL si no hay)
+};
 
 /*
 struct GList {
@@ -47,7 +47,7 @@ struct GList {
  *  scommand_get_redir_in (result) == NULL &&
  *  scommand_get_redir_out (result) == NULL
 */
-scommand scommand_new(void) {
+scommand scommand_new(void){
     scommand result = NULL;
     // para crear un nuevo comando me debo asegurar alojar un espacio en memoria y inicializar todo el struct como null
     result = malloc(sizeof(struct scommand_s));
@@ -294,27 +294,50 @@ char * scommand_to_string(const scommand self){
 esperar la terminación del comando antes de permitir ejecutar uno nuevo.
 *****************************/
 
+/**
+ * @brief Secuencia de comandos simples que se ejecutarán en un pipeline
+ * 
+ * Crea y coloca los archivos tipo pipe 
+ */
 struct pipeline_s {
-    GList * scmds; 
-    bool wait;
+    GList * scmds;  // Comandos que se van a color pipe
+    bool wait;      // util para & (Segundo plano)
 };
 
+/**
+ * @brief Crea una serie de comandos simples en pipeline vacios
+ * 
+ * Asigna nueva memoria para los comandos, y deja los in,out en NULL para
+ * dejar las redirecciones vacias 
+ *
+ * @returns serie de comandos simples para pipeline con redirecciones vacias.
+ * 
+ * Ensures: result != NULL
+ *  && pipeline_is_empty(result)
+ *  && pipeline_get_wait(result)
+*/
 pipeline pipeline_new(void){
-    pipeline result = malloc(sizeof(struct pipeline_s));//  memoria para crear la pipeline
+     // para crear un nuevo pipe me debo asegurar alojar un espacio en memoria y inicializar todo el struct como null
+    pipeline result = malloc(sizeof(struct pipeline_s)); 
     assert(result != NULL );
     result->scmds = NULL;
     result->wait = true;
     assert(result != NULL  && pipeline_is_empty(result) && pipeline_get_wait(result));
     return result;
 }
-/*
- * Nuevo `pipeline', sin comandos simples y establecido para que espere.
- *   Returns: nuevo pipeline sin comandos simples y que espera.
- * Ensures: result != NULL
- *  && pipeline_is_empty(result)
- *  && pipeline_get_wait(result)
- */
 
+/**
+ * @brief Destruye un pipeline
+ * 
+ * Libera memoria del comando, y se aseguro de hacerlo de manera correcta
+ * 
+ * @param self pipe a destruir y liberar
+ * 
+ * @returns pipe destruido (NULL)
+ * 
+ * Requires: self != NULL
+ * Ensures: result == NULL
+ */
 pipeline pipeline_destroy(pipeline self){
     assert(self != NULL);
 
@@ -330,28 +353,33 @@ pipeline pipeline_destroy(pipeline self){
     free(self);
     return NULL;
 }
-/*
- * Destruye `self'.
- *   self: tubería a a destruir.
- * Requires: self != NULL
- * Ensures: result == NULL
- */
 
 /* Modificadores */
 
+ /**
+  * @brief agrega argumentos a los comandos en pipe
+  * 
+  * @param self pipeline al cual agregarle el comando simple.
+  * @param sc Argumentos a agregar a los comandos en pipe
+  * 
+  * @returns comandos + argumentos
+ * Requires: self!=NULL && sc!=NULL
+ * Ensures: !pipeline_is_empty()
+  */
 void pipeline_push_back(pipeline self, scommand sc){
     assert(self!=NULL && sc!=NULL);
     self->scmds = g_list_append(self->scmds,sc);
     assert(!pipeline_is_empty(self));
 }
-/*
- * Agrega por detrás un comando simple a la secuencia.
- *   self: pipeline al cual agregarle el comando simple.
- *   sc: comando simple a agregar. El TAD se apropia del comando.
- * Requires: self!=NULL && sc!=NULL
- * Ensures: !pipeline_is_empty()
- */
 
+/**
+ * @brief Saca el argumento de los comandos en pipe dados
+ * 
+ * Borra el argumento de un comando recibido, asegurandose de hacerlo 
+ * correctamente, liberando la memoria ocupada.
+ * 
+ * Requires: self!=NULL && !pipeline_is_empty(self)
+ */
 void pipeline_pop_front(pipeline self){
     assert(self!=NULL && !pipeline_is_empty(self));
 
@@ -360,65 +388,80 @@ void pipeline_pop_front(pipeline self){
 
     self->scmds = g_list_delete_link(self->scmds, self->scmds);
 }
-/*
- * Quita el comando simple de adelante de la secuencia.
- *   self: pipeline al cual sacarle el comando simple del frente.
- *      Destruye el comando extraido.
- * Requires: self!=NULL && !pipeline_is_empty(self)
- */
 
+ /**
+  * @brief Define si el pipeline tiene que esperar o no
+  * 
+  * @param self pipeline que quiere ser establecido en su atributo de espera
+  * @param w Bool de espera (wait)
+  * 
+  * Requires: self!=NULL
+  */
 void pipeline_set_wait(pipeline self, const bool w){
     assert(self!=NULL);
 
     self->wait = w;
 }
-/*
- * Define si el pipeline tiene que esperar o no.
- *   self: pipeline que quiere ser establecido en su atributo de espera.
- * Requires: self!=NULL
- */
+
 
 /* Proyectores */
 
+/**
+ * @brief Indica si la secuencia de comandos simples tiene longitud 0.
+ * 
+ * @param self Pipeline a decidir si está vacio.
+ * 
+ * @returns Si está vacio de comandos simples el pipeline
+ * 
+ * Requires: self!=NULL
+ */
 bool pipeline_is_empty(const pipeline self){
     assert(self != NULL);
 
-    return self->scmds == NULL;
+    return pipeline_length(self) == 0;
 }
-/*
- * Indica si la secuencia de comandos simples tiene longitud 0.
- *   self: pipeline a decidir si está vacío.
- *   Returns: ¿Está vacío de comandos simples el pipeline?
- * Requires: self!=NULL
- */
 
+/**
+ * @brief da la longitud de la secuencia de comandos simples que estan en pipe
+ * 
+ * @param self Pipeline de comandos simples a contar su longitud
+ * 
+ * @returns length de comandos en pipe
+ * Requires: self!=NULL
+ * Ensures: (pipeline_length(self)==0) == pipeline_is_empty()
+ */
 unsigned int pipeline_length(const pipeline self){
     assert(self != NULL);
     return g_list_length(self->scmds);
 }
-/*
- * Da la longitud de la secuencia de comandos simples.
- *   self: pipeline a medir.
- *   Returns: largo del pipeline.
- * Requires: self!=NULL
- * Ensures: (pipeline_length(self)==0) == pipeline_is_empty()
- *
- */
 
-scommand pipeline_front(const pipeline self){
-    assert(self!=NULL && !pipeline_is_empty(self));
-
-    return (scommand) self->scmds->data;
-}
-/*
- * Devuelve el comando simple de adelante de la secuencia.
- *   self: pipeline al cual convertir cual es el comando simple del frente.
- *   Returns: comando simple del frente. El comando devuelto sigue siendo
+/**
+ * @brief devuelve el comando simple de adelante de la secuencia
+ * 
+ * @param self pipelione al cual convierte cual es el comando simple del frente que hay
+ * 
+ * @returns comando simple del frente. El comando devuelto sigue siendo
  *      propiedad del TAD.
  *      El resultado no es un "const scommand" ya que el llamador puede
  *      hacer modificaciones en el comando, siempre y cuando no lo destruya.
  * Requires: self!=NULL && !pipeline_is_empty(self)
  * Ensures: result!=NULL
+ * 
+ * 
+ */
+scommand pipeline_front(const pipeline self){
+    assert(self!=NULL && !pipeline_is_empty(self));
+
+    return (scommand) self->scmds->data;
+}
+
+/**
+ * @brief Consulta si el pipeline tiene que esperar o no
+ * 
+ * @param pipeline a decidir si hay que esperar
+ * 
+ * @returns si habra que esperar el pipeline
+ * requires: self != NULL
  */
 
 bool pipeline_get_wait(const pipeline self){
@@ -426,11 +469,18 @@ bool pipeline_get_wait(const pipeline self){
 
     return self->wait;
 }
-/*
- * Consulta si el pipeline tiene que esperar o no.
- *   self: pipeline a decidir si hay que esperar.
- *   Returns: ¿Hay que esperar en el pipeline self?
+
+/**
+ * @brief serializar del pipeline en una cadena
+ *  
+ * @param self pipeline a convertir.
+ *  
+ * 
+ * @returns una cadena con la representación del pipeline similar
+ *     a lo que se escribe en un shell. Debe destruirla el llamador
+ * 
  * Requires: self!=NULL
+ * Ensures: pipeline_is_empty(self) || pipeline_get_wait(self) || strlen(result)>0
  */
 
 char * pipeline_to_string(const pipeline self) {
@@ -469,13 +519,4 @@ char * pipeline_to_string(const pipeline self) {
     return result;
 }
 
-/* Pretty printer para hacer debugging/logging.
- * Genera una representación del pipeline en una cadena (aka "serializar").
- *   self: pipeline a convertir.
- *   Returns: una cadena con la representación del pipeline similar
- *     a lo que se escribe en un shell. Debe destruirla el llamador.
- * Requires: self!=NULL
- * Ensures: pipeline_is_empty(self) || pipeline_get_wait(self) || strlen(result)>0
- */
-
-// ! siempre testear con make test-command 
+// ! TESTING: make test-command 
