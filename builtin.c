@@ -159,8 +159,8 @@ void handle_cd(scommand cmd) {
      printf("Autores: \n");
      printf("Diego Valentino Honorato Bonetto\n");
      printf("Martin Alejandro Baez Suarez\n");
-     printf("pongan su nombre\n"); // TODO: pongan su nombre
-     printf("pongan su nombre\n"); // TODO: pongan su nombre
+     printf("Facundo Rojas Salguero\n");
+     printf("Eugenia Chico\n"); 
      printf("/************************************************/\n");
 
      printf("\n\n");
