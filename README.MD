@@ -1,6 +1,21 @@
 # MyBash - Laboratorio 1 (Sistemas Operativos 2026)
 
 ## Instrucciones de Compilación y Ejecución
+Requiere:
+```sh
+sudo apt-get install libglib2.0-dev check
+```
+Luego:
+```sh
+# Pruebas de command.c (scommand y pipeline):
+make test-command
+# Pruebas de parsing.c:
+make test-parsing
+# Pruebas para todos los módulos juntos:
+make test
+# Pruebas de manejo de memoria en los módulos:
+make memtest
+```
 
 ## Descripción de Archivos Principales
 
@@ -11,6 +26,8 @@ Trabajamos de manera asincrónica, ya que resultó difícil coordinar por los di
 *   **commits:** Canal de notificaciones sobre los commits realizados
 *   **Canal de voz:** Por si coincidíamos en horarios y nos conectábamos para revisar código juntos
 
+Para facilitar la lectura y uso del código, usamos la extension [esta extension para comentarios](https://marketplace.visualstudio.com/items?itemName=aaron-bond.better-comments) 
+
 ### **Manejo del repositorio:**
 #### [Primera entrega]
 Para la primera entrega, al concentrar el trabajo principalmente en un solo archivo, la coordinación fue directa y el código no tiene dependencias cruzadas. La regla básica de trabajo era realizar un `git pull` antes de empezar:
@@ -20,7 +37,7 @@ Para la primera entrega, al concentrar el trabajo principalmente en un solo arch
 Al finalizar, se hacía un *commit* del trabajo, siempre detallando en el mensaje qué función se había implementado, si quedaba algo pendiente, y asegurando previamente que el código compilara y pasara los tests.
 
 #### [Segunda entrega]
-Posiblemente obtemos por la modalidad de *feature branches*
+
 
 ## Uso de Asistentes de IA
 #### [Primera entrega]
