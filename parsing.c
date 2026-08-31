@@ -13,8 +13,7 @@ static scommand parse_scommand(Parser p) {
     comando = parser_next_argument(p, &arg ); // lo guardo en comado (la primera palabra)
     parser_skip_blanks(p);//
     
-    if (!scommand_is_empty(cmd)) // si el cmd no es vacio entra aqui y hace el proceso 
-    {
+   
     while (comando != NULL) // esto se hace siemrpe y cuando el comando no sea nulo 
     {
         if (arg ==  ARG_INPUT){
@@ -24,16 +23,13 @@ static scommand parse_scommand(Parser p) {
         } else if (arg == ARG_OUTPUT){
             scommand_set_redir_out(cmd, comando);// si es una redireccion de salida 
         }
-        comando = parser_next_argument(arg, comando);// pasa a lo siguiente escrito / la siguiente palabra 
-            
-    } 
+        comando = parser_next_argument(p, &arg);// pasa a lo siguiente escrito / la siguiente palabra    
+    }
 
-    } else if (scommand_is_empty(cmd)){ // Si es vacio entra aqui y de paso libera cualquier cosa que pudiera ocupar memoria 
+    if ( scommand_is_empty(cmd)){ // Si es vacio entra aqui y de paso libera cualquier cosa que pudiera ocupar memoria 
         scommand_destroy(cmd);
         cmd = NULL;
-      
     }
-    
     
     return cmd;
 }
@@ -49,6 +45,7 @@ pipeline parse_pipeline(Parser p) {
 
         pipeline_push_back ( result, cmd); //agrega elementos a una pipe
         parser_op_pipe(p, &another_pipe ); // la funcion ve un "|" , lo borra, avanza y ve que dice  another
+
         if (another_pipe){ // si hay un pipe veo que onda
             cmd = parse_scommand(p); // leo el pipe 
             error = (cmd == NULL); // chucha no hay pipe => error = true
@@ -66,8 +63,9 @@ pipeline parse_pipeline(Parser p) {
 
     bool background = false; // la creo solamente pq me lo pide la función , la coloque en false pq 
     parser_op_background (p, &background); // esta funcion me dice si hay o no un &
+    
     if (background){
-    pipeline_set_wait(result,background);// la funcion espera, supongamos una instrucción
+    pipeline_set_wait(result, false );// la funcion espera, supongamos una instrucción
     }
     
     //el primer if(background) e if (error) no son lo mismo , con el primero se segura que haya pipeline
@@ -76,8 +74,10 @@ pipeline parse_pipeline(Parser p) {
 
     // creo que tambien debo borrar o ver que pasa con \n
 
-    bool n_line = false ; //??
+    bool n_line = false ; 
     parser_garbage (p, &n_line); 
+
+    
     
     if(error){
         pipeline_destroy(result);
