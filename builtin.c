@@ -56,7 +56,7 @@ bool builtin_is_internal(scommand cmd) {
     }
 
     return isInternal;
-};
+}
 
 /**
  * @brief verifica si un pipeline contiene sólo un comando el cual además es un comando interno
@@ -72,7 +72,7 @@ bool builtin_is_internal(scommand cmd) {
 bool builtin_alone(pipeline p) {
     assert(p != NULL);
     return (pipeline_length(p) == 1) && builtin_is_internal(pipeline_front(p));
-};
+}
 
 /**
  * @brief Ejecuta el comando interno
@@ -94,7 +94,7 @@ void builtin_run(scommand cmd) {
         }
         i++;
     }
-};
+}
 
 /*************** LLAMADAS A FUNCIONES INTERNAS ***************/
 /** 
