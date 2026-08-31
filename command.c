@@ -134,10 +134,11 @@ void scommand_pop_front(scommand self) {
  * Requires: self!=NULL
  */
  void scommand_set_redir_in(scommand self, char * filename){
-    assert(self != NULL);
-    self->redir_in = filename;
+    assert(self != NULL); // self no nulo
+    free(self->redir_in);
+    self->redir_in = filename;  
+  
  }
-
 /**
  * @brief define la redireccion de salida
  * 
@@ -147,6 +148,7 @@ void scommand_pop_front(scommand self) {
  */
  void scommand_set_redir_out(scommand self, char * filename){
     assert(self != NULL);
+    free(self->redir_out);  
     self->redir_out = filename;
  }
 
