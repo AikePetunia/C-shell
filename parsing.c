@@ -4,29 +4,38 @@
 #include "parsing.h"
 #include "parser.h"
 #include "command.h"
+#include "assert.h"
 
+/**
+ * @brief Parsea un comando simple, identificando los argumentos y ejecutando lógica distinta
+ * 
+ * @param p - Comando a parsear
+ */
 static scommand parse_scommand(Parser p) {
-    /* Devuelve NULL cuando hay un error de parseo */ 
-    scommand cmd = scommand_new(); // creo un nuevo comando
-    arg_kind_t arg; // lo creo solamente pq parser_next_argument lo necesita (no sé bien par que )
+    // crea el comando nuevo, separando el comando de los argumentos
+    // el comando se verifica si es válido, y el parser_next_argument se encarga de valida y si corresponde algún secuenciacion
+    scommand cmd = scommand_new(); 
+    arg_kind_t arg; 
     char *comando = NULL ;
-    comando = parser_next_argument(p, &arg ); // lo guardo en comado (la primera palabra)
-    parser_skip_blanks(p);//
-    
+    comando = parser_next_argument(p, &arg); 
+    parser_skip_blanks(p); 
    
-    while (comando != NULL) // esto se hace siemrpe y cuando el comando no sea nulo 
-    {
-        if (arg ==  ARG_INPUT){
-        scommand_set_redir_in(cmd, comando); // si el arg es una redireccion de entrada 
+    // identifica el tipo de argumento, y ejecuta una logica u otra dependiendo cual es. 
+    // Iterando sobre todos los argumentos del comando
+    while (comando != NULL) {
+        if (arg == ARG_INPUT){
+            scommand_set_redir_in(cmd, comando); 
         } else if (arg == ARG_NORMAL){
-            scommand_push_back(cmd, comando); // si es e nombre del comando 
+            scommand_push_back(cmd, comando); 
         } else if (arg == ARG_OUTPUT){
-            scommand_set_redir_out(cmd, comando);// si es una redireccion de salida 
+            scommand_set_redir_out(cmd, comando);
         }
-        comando = parser_next_argument(p, &arg);// pasa a lo siguiente escrito / la siguiente palabra    
+        // una vez guardado el scommand, liberamos la memoria
+        free(comando);
+        comando = parser_next_argument(p, &arg);  
     }
 
-    if ( scommand_is_empty(cmd)){ // Si es vacio entra aqui y de paso libera cualquier cosa que pudiera ocupar memoria 
+    if (scommand_is_empty(cmd)){ 
         scommand_destroy(cmd);
         cmd = NULL;
     }
@@ -34,50 +43,49 @@ static scommand parse_scommand(Parser p) {
     return cmd;
 }
 
+
+/**
+ * @brief Parsea y valida todo un pipeline
+ * 
+ * @param p - comandos en pipe a parsear
+ * REQUIRES:
+ *     parser != NULL && !parser_at_eof(parser)
+ * ENSURES:
+ *     No se consumió más entrada de la necesaria
+ *     El parser esta detenido justo luego de un \n o en el fin de archivo.
+ *     Si lo que se consumió es un pipeline valido, el resultado contiene la
+ *     estructura correspondiente.
+ */
 pipeline parse_pipeline(Parser p) {
-    pipeline result = pipeline_new(); // crea una nueva pipe
+    assert(p != NULL && !parser_at_eof(p));
+
+    pipeline result = pipeline_new(); 
     scommand cmd = NULL;
     bool error = false, another_pipe = true; 
 
-    cmd = parse_scommand(p); // toma el primer pipe
-    error = (cmd==NULL); /* Comando inválido al empezar */
-    while (another_pipe && !error) { //todo sea true 
+    // parsea y valida comando por comando del pipe
+    cmd = parse_scommand(p);
+    error = (cmd==NULL); 
+    while (another_pipe && !error) { 
+        pipeline_push_back(result, cmd);  // agrega el comando simple +args (scommand) al pipeline
+        parser_op_pipe(p, &another_pipe ); 
 
-        pipeline_push_back ( result, cmd); //agrega elementos a una pipe
-        parser_op_pipe(p, &another_pipe ); // la funcion ve un "|" , lo borra, avanza y ve que dice  another
-
-        if (another_pipe){ // si hay un pipe veo que onda
-            cmd = parse_scommand(p); // leo el pipe 
-            error = (cmd == NULL); // chucha no hay pipe => error = true
+        if (another_pipe){ 
+            cmd = parse_scommand(p);
+            error = (cmd == NULL); 
         }   
     }
-    /* Opcionalmente un OP_BACKGROUND al final */ // y este datazo >:(  
-   
-    //creo que ahora toca ver si analiza los & , cuestion.... NO SÉ MIERDA >:(
 
-    // los & al final sirven para efectuar un programa an segundo plano , es decir efectuar pero seguir usando ña terminal 
-
-    /*creo que puedo usar la funcion parser_op_background para ver si al final hay un &
-    pero se necesita un bool, emmmtonses voy a creear un bool y la queso :)  
-    */
-
-    bool background = false; // la creo solamente pq me lo pide la función , la coloque en false pq 
-    parser_op_background (p, &background); // esta funcion me dice si hay o no un &
-    
+    // Detecta si hay ejecucion en segundo plano (&) y configura el pipeline para NO esperar
+    bool background = false; 
+    parser_op_background(p, &background); 
+    parser_skip_blanks(p); 
     if (background){
-    pipeline_set_wait(result, false );// la funcion espera, supongamos una instrucción
+        pipeline_set_wait(result, false );
     }
     
-    //el primer if(background) e if (error) no son lo mismo , con el primero se segura que haya pipeline
-    //con el segundo , si no hay nada , devuele NULL
-    parser_skip_blanks(p); // borra los espacios en blanco 
-
-    // creo que tambien debo borrar o ver que pasa con \n
-
     bool n_line = false ; 
     parser_garbage (p, &n_line); 
-
-    
     
     if(error){
         pipeline_destroy(result);

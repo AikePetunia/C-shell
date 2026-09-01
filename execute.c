@@ -5,23 +5,24 @@
 #include "builtin.h"
 #include <string.h>
 
-#include <fcntl.h>
-#include <unistd.h>
-#include <sys/types.h>
-#include <sys/wait.h>
+// librerias de sistema 
+#include <fcntl.h>          // file control (Para > y <),
+#include <unistd.h>         // unix standard, para fork(), execpv(), pipe(), close()
+#include <sys/types.h>      // datos basicos del sistema para compatibilidad en distinto hardware. Incluye pid()
+#include <sys/wait.h>       // funciones de sincronismo tipo wait() await()
 
 static char **cmd_to_args(scommand cmd);
-
 
 /** 
  *  @brief Recupera argumentos del scommand
  * 
- *  Recibe un comando basico y guarda en un arreglo cada uno de sus argumentos
+ *  Recibe un comando basico y guarda en un arreglo cada uno de sus argumentos, quedando:
+ * [comando, [args...]]
  * 
 */
 char **cmd_to_args(scommand cmd){
     assert(cmd != NULL);
-    int tam = scommand_length(cmd);   // variable "tam" obligatoria, sin ella el largo del comando ira variando dentro del for
+    int tam = scommand_length(cmd);   
     char **args = malloc((tam + 1)*sizeof(char *));
     for(int i = 0; i < tam; i++){
         args[i] = strdup(scommand_front(cmd));
@@ -31,43 +32,50 @@ char **cmd_to_args(scommand cmd){
     return args;
 }
 
-/*
- * Ejecuta un pipeline, identificando comandos internos, forkeando, y
- *   redirigiendo la entrada y salida. puede modificar `apipe' en el proceso
- *   de ejecución.
- *   apipe: pipeline a ejecutar
- * Requires: apipe!=NULL
- */
 /**
  * @brief Ejecuta un pipeline, identificando comandos internos, forkeando y redirigiendo entrada/salida
  * 
+ * si hay más de un comando, se crean la cantidad de pipes necesarias 
+ *
  * @param apipe - modificable en el proceso de ejecución
  * Requires: apipe!=NULL
  */
 void execute_pipeline(pipeline apipe) {
+    assert(apipe != NULL);
+
     int tam = pipeline_length(apipe);
     int cant_pipes = 0;
-    int (*fd)[2] = NULL;
+    int (*file_descriptor)[2] = NULL;
 
-    if(tam > 1){ // Si hay mas de un comando creo las pipes necesarias
+    if(tam > 1){ 
         cant_pipes = tam - 1;
-        fd = malloc(cant_pipes * sizeof(int[2])); // Reservo memoria para todos los pipes a usar
-        if(fd == NULL){  // Manejo errores en la creacion de fd
-            perror("Error en creacion de fd");
+        file_descriptor = malloc(cant_pipes * sizeof(int[2]));
+
+        if(file_descriptor == NULL){  
+            perror("Error en creacion de file_descriptor");
             exit(EXIT_FAILURE);
         }
     }
     
-    for (int i = 0; i < cant_pipes; i++) {  // Manejo errores en la creacion de los pipes
-        if(pipe(fd[i]) == -1){  // pipe(...) permite crear un pipe en la posicion i y retorna -1 en caso de error
+    // crea, reserva y valida los pipes en un buffer de memoria en el sistema operativo
+    // sirve para pedirle al kernel que el file_descriptor debe devolver un fd de lectura y otro de escritura
+    for (int i = 0; i < cant_pipes; i++) {  
+        // crea pipes en la posicion i. Puede llamar si se llego al limite de desciptores por proceso
+        // limite global del siste,am falta de memoria o direccion de memoria invalida, retornando -1 en caso de error
+        if(pipe(file_descriptor[i]) == -1){  
             perror("Error en la creacion de pipes");
             exit(EXIT_FAILURE);
         }
     }
 
+    /*
+     * Por cada stdout que hay de un comando, lo guardo, y lo convierto en el 
+     * stdin del siguiente comando, comunicando así la los output->input->output
+     */
     for(int i = 0; i < tam; i++){
         pid_t pid = fork();
-        if(pid < 0){  // Manejo errores en el uso de forks
+        // Manejo errores en el uso de forks
+        if (pid < 0) {  
             perror("Error en la creacion de fork");
             exit(EXIT_FAILURE);
         }
@@ -75,40 +83,64 @@ void execute_pipeline(pipeline apipe) {
         if (pid == 0){ // Solo el hijo va realizar la funcion
             scommand cmd = pipeline_front(apipe); // Obtengo comando a realizar de la pipeline
             
-            if(scommand_get_redir_in(cmd) != NULL){ // Si al ejecutar comando existe direccion de entrada redirijo la entrada estandar a ese archivo
+            // ********
+            // manejo de < y > en pipes, sea archivo o no.
+            // ********
+            
+            // MANEJO DE ENTRADAS (STDIN) 
+            // Si el comando especifica un archivo de entrada (<), se abre en modo lectura (O_RDONLY)
+            // y se redirige el STDIN del proceso hacia él. en el otro caso, si no es el primer 
+            // comando del pipeline (i > 0), se conecta el STDIN al extremo de lectura del pipe anterior.
+            if(scommand_get_redir_in(cmd) != NULL){ 
                 int entrada = open(scommand_get_redir_in(cmd), O_RDONLY);
+                if(entrada == -1) {
+                    perror("Error al abrir archivo de entrada");
+                    exit(EXIT_FAILURE);
+                }
                 dup2(entrada, STDIN_FILENO);
+                close(entrada); // Cierra el descriptor original tras duplicarlo
             } else if(i > 0){
-                if(dup2(fd[i - 1][0], STDIN_FILENO) == -1){ // Seteo la entrada estandar en la lectura del pipe anterior | Si retorna -1 hubo error
-                    perror("Error en dup2 STDIN");
+                if(dup2(file_descriptor[i - 1][0], STDIN_FILENO) == -1){ 
+                    perror("Error duplicando el descriptor de archivo en STDIN");
                     exit(EXIT_FAILURE);
                 }
             }
 
-            if(scommand_get_redir_out(cmd) != NULL && i == cant_pipes){ // Si estoy en el ultimo comando y existe direccion de salida redirijo la salida estandar a ese archivo
-                int salida = open(scommand_get_redir_out(cmd), O_WRONLY);
+            // --- MANEJO DE SALIDAS (STDOUT) ---
+            // si es el último comando del pipeline y hay un archivo de salida especificado (>), 
+            // se abre (o crea) el archivo y se redirige el STDOUT hacia él. Si no es el último 
+            // comando (i < cant_pipes), se redirige el STDOUT al extremo de escritura del pipe actual 
+            // para que el siguiente proceso lo reciba como entrada.
+            if(scommand_get_redir_out(cmd) != NULL && i == cant_pipes){ 
+                int salida = open(scommand_get_redir_out(cmd), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+                if(salida == -1) {
+                    perror("Error al abrir archivo de salida");
+                    exit(EXIT_FAILURE);
+                }
                 dup2(salida, STDOUT_FILENO);
-            } else if(i < tam - 1){
-                if(dup2(fd[i][1], STDOUT_FILENO) == -1){ // Seteo la salida estandar en la escritura del pipe actual | Si retorna -1 hubo error
+                close(salida); // Cierra el descriptor original tras duplicarlo
+            } else if(i < cant_pipes){
+                if(dup2(file_descriptor[i][1], STDOUT_FILENO) == -1){ 
                     perror("Error en dup2 STDOUT");
                     exit(EXIT_FAILURE);
                 }
             }
             
-            // Cerramos todos los pipes
+            // cierra todos los fdescriptores de los pipes en el proceso hijo
             for (int j = 0; j < cant_pipes; j++) {
-                close(fd[j][0]);
-                close(fd[j][1]);
+                close(file_descriptor[j][0]);
+                close(file_descriptor[j][1]);
             }
 
+            // Ejecuta los comandos internos si es que hay uno en el pipe.
             if(builtin_is_internal(cmd)){
                 builtin_run(cmd);
-                exit(1);
-            }
-            else{
+                exit(EXIT_SUCCESS);
+            } else {
                 char **args = cmd_to_args(cmd);       // Obtengo los argumentos del comando
                 execvp(args[0], args); // Ejecuta el comando
-                // Solo llega aca si execvp(...) falla
+
+                // Solo llega aca si execvp(...) fallo
                 perror("Error en la ejecucion de execvp()");
                 exit(EXIT_FAILURE);
             }
@@ -116,19 +148,17 @@ void execute_pipeline(pipeline apipe) {
         pipeline_pop_front(apipe); // Elimino comando ya realizado de la pipeline
     }
 
-    // Cerramos todos los pipes
+    // cierra todos los fdescriptores de los pipes en el proceso padre
     for (int j = 0; j < cant_pipes; j++) {
-        close(fd[j][0]);
-        close(fd[j][1]);
+        close(file_descriptor[j][0]);
+        close(file_descriptor[j][1]);
     }
 
-    // Hace que el padre espere la finalizacion de todos los hijos
+    // Sincroniza la finalizacion de todos los hijos
     for(int i = 0; i < tam; i++){
         wait(NULL);
     }
 
-    free(fd);
+    free(file_descriptor);
     pipeline_destroy(apipe);
 }
-// invocar las syscalls fork(); execvp() necesarias para
-// ejecutar los comandos en un entorno aislado del intérprete de línea de comandos.

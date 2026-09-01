@@ -15,7 +15,6 @@ struct internal_commands {
     void (*handler)(scommand); // funcion a ejecutar según nombre con parametro a pasar
 };
 
-
 /**
  * @brief Tabla de comandos internos
  * 
@@ -27,6 +26,7 @@ static const struct internal_commands COMMANDS_TABLE[] = {
     {"exit", handle_exit},
     {NULL, NULL} // Terminador
 };
+
 /**
  * @brief Detecta si `cmd` es un comando interno
  *
@@ -127,7 +127,7 @@ void handle_cd(scommand cmd) {
         path = getenv("HOME");
     }
 
-    // cambia el directorio, y si da error imprime el error del "syscall" chdir
+    // cambia el directorio, y si da error imprime el error del syscall chdir
     if (path != NULL && chdir(path) != 0) {
         perror("cd"); 
     }

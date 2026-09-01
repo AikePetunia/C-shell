@@ -1,4 +1,4 @@
-builtin.o: builtin.c
+builtin.o: builtin.c builtin.h command.h
 command.o: command.c command.h /usr/include/glib-2.0/glib.h \
  /usr/include/glib-2.0/glib/galloca.h /usr/include/glib-2.0/glib/gtypes.h \
  /usr/lib/glib-2.0/include/glibconfig.h \
@@ -71,7 +71,7 @@ command.o: command.c command.h /usr/include/glib-2.0/glib.h \
  /usr/include/glib-2.0/glib/deprecated/grel.h \
  /usr/include/glib-2.0/glib/deprecated/gthread.h \
  /usr/include/glib-2.0/glib/glib-autocleanups.h strextra.h
-execute.o: execute.c
+execute.o: execute.c execute.h command.h builtin.h
 mybash.o: mybash.c command.h execute.h parser.h parsing.h builtin.h
 parsing.o: parsing.c parsing.h command.h parser.h
 strextra.o: strextra.c strextra.h
