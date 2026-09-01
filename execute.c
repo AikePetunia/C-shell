@@ -3,6 +3,7 @@
 #include <assert.h>
 #include "execute.h"
 #include "builtin.h"
+#include <string.h>
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -23,7 +24,7 @@ char **cmd_to_args(scommand cmd){
     int tam = scommand_length(cmd);   // variable "tam" obligatoria, sin ella el largo del comando ira variando dentro del for
     char **args = malloc((tam + 1)*sizeof(char *));
     for(int i = 0; i < tam; i++){
-        args[i] = scommand_front(cmd);
+        args[i] = strdup(scommand_front(cmd));
         scommand_pop_front(cmd);
     }
     args[tam] = NULL;
