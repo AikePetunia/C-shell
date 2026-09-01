@@ -4,6 +4,7 @@
 #include "execute.h"
 #include "builtin.h"
 
+#include <fcntl.h>
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -93,17 +94,23 @@ void execute_pipeline(pipeline apipe) {
                 }
             }
             
-            char **args = cmd_to_args(cmd);       // Obtengo los argumentos del comando
             // Cerramos todos los pipes
             for (int j = 0; j < cant_pipes; j++) {
                 close(fd[j][0]);
                 close(fd[j][1]);
             }
 
-            execvp(args[0], args); // Ejecuta el comando
-            // Solo llega aca si execvp(...) falla
-            perror("Error en la ejecucion de execvp()");
-            exit(EXIT_FAILURE);
+            if(builtin_is_internal(cmd)){
+                builtin_run(cmd);
+                exit(1);
+            }
+            else{
+                char **args = cmd_to_args(cmd);       // Obtengo los argumentos del comando
+                execvp(args[0], args); // Ejecuta el comando
+                // Solo llega aca si execvp(...) falla
+                perror("Error en la ejecucion de execvp()");
+                exit(EXIT_FAILURE);
+            }
         }
         pipeline_pop_front(apipe); // Elimino comando ya realizado de la pipeline
     }
