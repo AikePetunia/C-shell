@@ -72,21 +72,28 @@ void execute_pipeline(pipeline apipe) {
         
         if (pid == 0){ // Solo el hijo va realizar la funcion
             scommand cmd = pipeline_front(apipe); // Obtengo comando a realizar de la pipeline
-            char **args = cmd_to_args(cmd);       // Obtengo los argumentos del comando
             
-            if(i > 0){
+            if(scommand_get_redir_in(cmd) != NULL){ // Si al ejecutar comando existe direccion de entrada redirijo la entrada estandar a ese archivo
+                int entrada = open(scommand_get_redir_in(cmd), O_RDONLY);
+                dup2(entrada, STDIN_FILENO);
+            } else if(i > 0){
                 if(dup2(fd[i - 1][0], STDIN_FILENO) == -1){ // Seteo la entrada estandar en la lectura del pipe anterior | Si retorna -1 hubo error
                     perror("Error en dup2 STDIN");
                     exit(EXIT_FAILURE);
                 }
             }
-            if(i < tam - 1){
+
+            if(scommand_get_redir_out(cmd) != NULL && i == cant_pipes){ // Si estoy en el ultimo comando y existe direccion de salida redirijo la salida estandar a ese archivo
+                int salida = open(scommand_get_redir_out(cmd), O_WRONLY);
+                dup2(salida, STDOUT_FILENO);
+            } else if(i < tam - 1){
                 if(dup2(fd[i][1], STDOUT_FILENO) == -1){ // Seteo la salida estandar en la escritura del pipe actual | Si retorna -1 hubo error
                     perror("Error en dup2 STDOUT");
                     exit(EXIT_FAILURE);
                 }
             }
-
+            
+            char **args = cmd_to_args(cmd);       // Obtengo los argumentos del comando
             // Cerramos todos los pipes
             for (int j = 0; j < cant_pipes; j++) {
                 close(fd[j][0]);
@@ -102,7 +109,7 @@ void execute_pipeline(pipeline apipe) {
     }
 
     // Cerramos todos los pipes
-    for (int j = 0; j < tam - 1; j++) {
+    for (int j = 0; j < cant_pipes; j++) {
         close(fd[j][0]);
         close(fd[j][1]);
     }
