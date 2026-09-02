@@ -30,8 +30,6 @@ static scommand parse_scommand(Parser p) {
         } else if (arg == ARG_OUTPUT){
             scommand_set_redir_out(cmd, comando);
         }
-        // una vez guardado el scommand, liberamos la memoria
-        free(comando);
         comando = parser_next_argument(p, &arg);  
     }
 
@@ -84,10 +82,10 @@ pipeline parse_pipeline(Parser p) {
         pipeline_set_wait(result, false );
     }
     
-    bool n_line = false ; 
-    parser_garbage (p, &n_line); 
+    bool has_garbage = false ; 
+    parser_garbage (p, &has_garbage); 
     
-    if(error){
+    if(error || has_garbage){
         pipeline_destroy(result);
         result = NULL;
     }
