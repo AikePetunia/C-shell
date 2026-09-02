@@ -160,5 +160,4 @@ void execute_pipeline(pipeline apipe) {
     }
 
     free(file_descriptor);
-    pipeline_destroy(apipe);
 }

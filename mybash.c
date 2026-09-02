@@ -14,21 +14,22 @@ static void show_prompt(void) {
 }
 
 int main(int argc, char *argv[]) {
-    // pipeline pipe; COMENTADO PARA MEMTEST, DESCOMENTAR SI SE LABURA ACA
+    pipeline pipe;
     Parser input;
     bool quit = false;
 
     input = parser_new(stdin);
     while (!quit) {
+        // Mostramos el prompt
         show_prompt();
-         // pipe = parse_pipeline(input); COMENTADO PARA MEMTEST, DESCOMENTAR SI SE LABURA ACA
-
-        /* Hay que salir luego de ejecutar? */
+        // Crear una instancia del parser con la entrada estándar (stdin).
+        pipe = parse_pipeline(input);
+        // Si el pipeline resultante no es NULL, pasárselo al módulo execute para su ejecución.
+        if (pipe != NULL) {
+            execute_pipeline(pipe);
+            pipeline_destroy(pipe);
+        }
         quit = parser_at_eof(input);
-        /*
-         * COMPLETAR
-         *
-         */
     }
     parser_destroy(input); input = NULL;
     return EXIT_SUCCESS;
