@@ -15,9 +15,29 @@ make test-parsing
 make test
 # Pruebas de manejo de memoria en los módulos:
 make memtest
+
+# Limpiar archivos anteriores
+make clean
 ```
 
 ## Descripción de Archivos Principales
+-> ´mybash´
+Modulo principal de mybash, donde se encuentra la ejecucion y reside el ciclo de REPL, tambien encargado de instanciar parser y execute.
+
+-> ´parsing´
+Módulo de procesamiento de la entrada del usuario usando un parser, el parser le da flexibilidad a los comandos introducidos, como por ejemplos comandos con muchos espacios al estilo ´´´ls           -l    ´´´. Actua como traductor con ayuda del TAD parser.
+
+-> ´execute´ 
+módulo ejecutor de comandos, administra las llamadas al sistema operativo, del estilo si es una llamada interna (builtin) o no. orquesta la creación de procesos (fork, execvp), arma las tuberías (pipe) y maneja la redirección de entrada/salida (dup2, open, close).
+
+-> ´parser´
+módulo TAD de bajo nivel, tipo caja negra provista por la catedra.
+
+-> ´builtin´
+módulo que implementa los comandos internos del intérprete de comandos, tales como ´cd´, ´help´, ´exit´, con facilidad de agregar nuevos comandos iternos.
+
+-> ´command´
+módulo con las definiciones de los TADs para representar comando, que encapsula la memoria y comportamiento de los Tipos Abstractos de Datos fundamentales del proyecto: scommand (comando simple con sus argumentos y redirecciones) y pipeline (secuencia de comandos unidos por pipes).
 
 ## Metodología de Trabajo en Equipo
 Trabajamos de manera asincrónica, ya que resultó difícil coordinar por los diferentes horarios que tenemos c/u. Utilizamos WhatsApp para comunicación rápida y creamos un servidor de Discord para organizar de forma fácil este laboratorio y los siguientes. Dividimos la categoría de cada canal `LABXX` en los siguientes canales:
@@ -29,19 +49,15 @@ Trabajamos de manera asincrónica, ya que resultó difícil coordinar por los di
 Para facilitar la lectura y uso del código, usamos la extension [esta extension para comentarios](https://marketplace.visualstudio.com/items?itemName=aaron-bond.better-comments) 
 
 ### **Manejo del repositorio:**
-#### [Primera entrega]
 Para la primera entrega, al concentrar el trabajo principalmente en un solo archivo, la coordinación fue directa y el código no tiene dependencias cruzadas. La regla básica de trabajo era realizar un `git pull` antes de empezar:
 *   **Con conflictos de merge:** El que trabajaba en el codigo, revisaba el canal de *commits* para entender qué se había modificado o eliminado además de leer lo que se traia y tiraba git sobre el merge, y así decidir correctamente con que cambios quedarse para resolver el conflicto.
 *   **Sin errores en el pull:** Se continuaba trabajando con normalidad.
 
 Al finalizar, se hacía un *commit* del trabajo, siempre detallando en el mensaje qué función se había implementado, si quedaba algo pendiente, y asegurando previamente que el código compilara y pasara los tests.
 
-#### [Segunda entrega]
-
-
 ## Uso de Asistentes de IA
-#### [Primera entrega]
 *   Resolución de dudas sobre el funcionamiento de la biblioteca **GLib** (comparación entre funciones similares en la documentación oficial, búsqueda de ejemplos de uso, etc.).
-*   Consultas rápidas sobre sintaxis, entender fácilmente los test, definiciones de conceptos y semantica del lenguaje
+*   Consultas rápidas sobre sintaxis, entender los test, definiciones de conceptos y semantica del lenguaje.
+*   Funcionamiento de las syscalls (diferencias, cuales usar, etc). Le dimos el google slides a gemini y nos guiabamos a partir de ahí.
 
 ## Enlace al Video
