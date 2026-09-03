@@ -109,7 +109,6 @@ void builtin_run(scommand cmd) {
 
  // TODO: checkear si libera bien la memoria, no hay test para builtin solo asi que :l
 void handle_exit(scommand cmd) {
-    scommand_destroy(cmd);
     exit(EXIT_SUCCESS);
 }
 

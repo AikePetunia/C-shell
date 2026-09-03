@@ -47,6 +47,13 @@ char **cmd_to_args(scommand cmd){
 void execute_pipeline(pipeline apipe) {
     assert(apipe != NULL);
 
+    if (builtin_alone(apipe)) {
+        builtin_run(pipeline_front(apipe));
+        return;
+    }
+
+    bool must_wait = pipeline_get_wait(apipe);
+
     int tam = pipeline_length(apipe);
     int cant_pipes = 0;
     int (*file_descriptor)[2] = NULL;
@@ -159,8 +166,10 @@ void execute_pipeline(pipeline apipe) {
     }
 
     // Sincroniza la finalizacion de todos los hijos
-    for(int i = 0; i < tam; i++){
-        wait(NULL);
+    if (must_wait) {
+        for (int i = 0; i < tam; i++) {
+            wait(NULL);
+        }
     }
 
     free(file_descriptor);
