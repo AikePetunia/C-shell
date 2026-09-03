@@ -11,6 +11,10 @@
 #include <sys/types.h>      // datos basicos del sistema para compatibilidad en distinto hardware. Incluye pid()
 #include <sys/wait.h>       // funciones de sincronismo tipo wait() await()
 
+#ifdef REPLACE_SYSCALLS
+#include "tests/syscall_mock.h"
+#endif
+
 static char **cmd_to_args(scommand cmd);
 
 /** 
@@ -92,7 +96,7 @@ void execute_pipeline(pipeline apipe) {
             // y se redirige el STDIN del proceso hacia él. en el otro caso, si no es el primer 
             // comando del pipeline (i > 0), se conecta el STDIN al extremo de lectura del pipe anterior.
             if(scommand_get_redir_in(cmd) != NULL){ 
-                int entrada = open(scommand_get_redir_in(cmd), O_RDONLY);
+                int entrada = open(scommand_get_redir_in(cmd), O_RDONLY, 0);
                 if(entrada == -1) {
                     perror("Error al abrir archivo de entrada");
                     exit(EXIT_FAILURE);

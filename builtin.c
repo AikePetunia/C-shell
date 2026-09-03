@@ -10,6 +10,10 @@ static void handle_cd(scommand cmd);
 static void handle_help(scommand cmd);
 static void handle_exit(scommand cmd);
 
+#ifdef REPLACE_SYSCALLS
+#include "tests/syscall_mock.h"
+#endif
+
 struct internal_commands {
     const char *name; // nombre del comando
     void (*handler)(scommand); // funcion a ejecutar según nombre con parametro a pasar
