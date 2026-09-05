@@ -7,6 +7,19 @@
 #include "parser.h"
 #include "parsing.h"
 #include "builtin.h"
+#include <string.h>
+#include <signal.h>
+#include <sys/wait.h>
+
+sig_atomic_t child_exit_status;
+
+static void clean_up_child_process (int signal_number) {
+    /* Clean up the child process. */
+    int status;
+    wait (&status);
+    /* Store its exit status in a global variable. */
+    child_exit_status = status;
+}
 
 static void show_prompt(void) {
     printf ("mybash> ");
@@ -17,6 +30,13 @@ int main(int argc, char *argv[]) {
     pipeline pipe;
     Parser input;
     bool quit = false;
+    struct sigaction sigchld_action;
+
+    /* Handle SIGCHLD by calling clean_up_child_process. */
+    memset (&sigchld_action, 0, sizeof (sigchld_action));
+    sigchld_action.sa_handler = &clean_up_child_process;
+    sigchld_action.sa_flags = SA_RESTART;
+    sigaction (SIGCHLD, &sigchld_action, NULL);
 
     input = parser_new(stdin);
     while (!quit) {
