@@ -1,11 +1,19 @@
 # MyBash - Laboratorio 1 (Sistemas Operativos 2026)
 
 ## Instrucciones de Compilación y Ejecución
-Requiere:
+Requiere instalar las dependencias previas:
+
 ```sh
 sudo apt-get install libglib2.0-dev check
 ```
-Luego:
+
+Para compilar mybash
+```sh
+make
+./mybash
+```
+
+Para correr los tests:
 ```sh
 # Pruebas de command.c (scommand y pipeline):
 make test-command
@@ -34,19 +42,19 @@ módulo ejecutor de comandos, administra las llamadas al sistema operativo, del 
 módulo TAD de bajo nivel, tipo caja negra provista por la catedra.
 
 -> ´builtin´
-módulo que implementa los comandos internos del intérprete de comandos, tales como ´cd´, ´help´, ´exit´, con facilidad de agregar nuevos comandos iternos.
+módulo que implementa los comandos internos del intérprete de comandos, tales como ´cd´, ´help´, ´exit´, con facilidad de agregar nuevos comandos internos.
 
 -> ´command´
 módulo con las definiciones de los TADs para representar comando, que encapsula la memoria y comportamiento de los Tipos Abstractos de Datos fundamentales del proyecto: scommand (comando simple con sus argumentos y redirecciones) y pipeline (secuencia de comandos unidos por pipes).
 
 ## Metodología de Trabajo en Equipo
-Trabajamos de manera asincrónica, ya que resultó difícil coordinar por los diferentes horarios que tenemos c/u. Utilizamos WhatsApp para comunicación rápida y creamos un servidor de Discord para organizar de forma fácil este laboratorio y los siguientes. Dividimos la categoría de cada canal `LABXX` en los siguientes canales:
+Trabajamos de manera asincrónica, ya que resultó difícil coordinar por los diferentes horarios que tenemos c/u. Utilizamos WhatsApp para comunicación rápida y creamos un servidor de Discord para organizar de forma fácil este laboratorio y los siguientes. Dividimos la categoría de cada canal `LABXX` en los siguientes canales (Esta metodologia es probable que perdure en todos los labs):
 *   **general:** Para discutir sobre el laboratorio (bugs, errores, dudas generales, etc)
 *   **archivos:** Para compartir guias de estudio, documentación sobre *system calls*, el enlace al repositorio, documentacion y uso de GLib, enunciados y fechas de entrega, todo dado por la catedra
 *   **commits:** Canal de notificaciones sobre los commits realizados
 *   **Canal de voz:** Por si coincidíamos en horarios y nos conectábamos para revisar código juntos
 
-Para facilitar la lectura y uso del código, usamos la extension [esta extension para comentarios](https://marketplace.visualstudio.com/items?itemName=aaron-bond.better-comments) 
+Para facilitar la lectura y uso del código, usamos [esta extension para comentarios](https://marketplace.visualstudio.com/items?itemName=aaron-bond.better-comments) 
 
 ### **Manejo del repositorio:**
 Para la primera entrega, al concentrar el trabajo principalmente en un solo archivo, la coordinación fue directa y el código no tiene dependencias cruzadas. La regla básica de trabajo era realizar un `git pull` antes de empezar:
@@ -54,6 +62,12 @@ Para la primera entrega, al concentrar el trabajo principalmente en un solo arch
 *   **Sin errores en el pull:** Se continuaba trabajando con normalidad.
 
 Al finalizar, se hacía un *commit* del trabajo, siempre detallando en el mensaje qué función se había implementado, si quedaba algo pendiente, y asegurando previamente que el código compilara y pasara los tests.
+
+## Distribucion de tareas
+- Diego Valentino Honorato Bonetto (Aike): Organización de flujos de trabajo, facilitar comunicacion (crear discord, whatsapp, organizar como deben ser los commits, etc.), programar los scommand, execute, corregir y asistir haciendo pair programming, etc.
+- 
+- 
+- 
 
 ## Uso de Asistentes de IA
 *   Resolución de dudas sobre el funcionamiento de la biblioteca **GLib** (comparación entre funciones similares en la documentación oficial, búsqueda de ejemplos de uso, etc.).
