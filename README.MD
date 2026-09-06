@@ -30,22 +30,22 @@ make clean
 
 ## Descripción de Archivos Principales
 -> ´mybash´
-Modulo principal de mybash, donde se encuentra la ejecucion y reside el ciclo de REPL, tambien encargado de instanciar parser y execute.
+Módulo principal, donde reside el ciclo REPL. Se encarga de instanciar el parser sobre la entrada estándar, y de invocar a parsing y execute para transformar cada línea en un pipeline y ejecutarlo.
 
 -> ´parsing´
 Módulo de procesamiento de la entrada del usuario usando un parser, el parser le da flexibilidad a los comandos introducidos, como por ejemplos comandos con muchos espacios al estilo ´´´ls           -l    ´´´. Actua como traductor con ayuda del TAD parser.
 
 -> ´execute´ 
-módulo ejecutor de comandos, administra las llamadas al sistema operativo, del estilo si es una llamada interna (builtin) o no. orquesta la creación de procesos (fork, execvp), arma las tuberías (pipe) y maneja la redirección de entrada/salida (dup2, open, close).
+Módulo ejecutor de comandos, administra las llamadas al sistema operativo, del estilo si es una llamada interna (builtin) o no. orquesta la creación de procesos (fork, execvp), arma las tuberías (pipe) y maneja la redirección de entrada/salida (dup2, open, close).
 
 -> ´parser´
-módulo TAD de bajo nivel, tipo caja negra provista por la catedra.
+Módulo TAD de bajo nivel, tipo caja negra provista por la catedra.
 
 -> ´builtin´
-módulo que implementa los comandos internos del intérprete de comandos, tales como ´cd´, ´help´, ´exit´, con facilidad de agregar nuevos comandos internos.
+Módulo que implementa los comandos internos del intérprete de comandos, tales como ´cd´, ´help´, ´exit´, con facilidad de agregar nuevos comandos internos.
 
 -> ´command´
-módulo con las definiciones de los TADs para representar comando, que encapsula la memoria y comportamiento de los Tipos Abstractos de Datos fundamentales del proyecto: scommand (comando simple con sus argumentos y redirecciones) y pipeline (secuencia de comandos unidos por pipes).
+Módulo con las definiciones de los TADs para representar comando, que encapsula la memoria y comportamiento de los Tipos Abstractos de Datos fundamentales del proyecto: scommand (comando simple con sus argumentos y redirecciones) y pipeline (secuencia de comandos unidos por pipes).
 
 ## Metodología de Trabajo en Equipo
 Trabajamos de manera asincrónica, ya que resultó difícil coordinar por los diferentes horarios que tenemos c/u. Utilizamos WhatsApp para comunicación rápida y creamos un servidor de Discord para organizar de forma fácil este laboratorio y los siguientes. Dividimos la categoría de cada canal `LABXX` en los siguientes canales (Esta metodologia es probable que perdure en todos los labs):
@@ -64,10 +64,10 @@ Para la primera entrega, al concentrar el trabajo principalmente en un solo arch
 Al finalizar, se hacía un *commit* del trabajo, siempre detallando en el mensaje qué función se había implementado, si quedaba algo pendiente, y asegurando previamente que el código compilara y pasara los tests.
 
 ## Distribucion de tareas
-- Diego Valentino Honorato Bonetto (Aike): Organización de flujos de trabajo, facilitar comunicacion (crear discord, whatsapp, organizar como deben ser los commits, etc.), programar los scommand, execute, corregir y asistir haciendo pair programming, etc.
-- 
-- 
-- 
+- Diego Valentino Honorato Bonetto (Aike): Organizar forma de trabajar y comunicar, programar parte de los scommand, execute, corregir y asistir haciendo pair programming.
+- Martin Alejandro Baez Suarez: Programar el tad pipeline, fixes varios y manejo de zombies. 
+- Facundo Rojas Slaguero: Implemetancion completa de execute.c, aportes basicos a los scommands, fix de algunos errores
+- Eugenia Chico : Programación los scommand, parsing completo, test, ajustes de semantica.
 
 ## Uso de Asistentes de IA
 *   Resolución de dudas sobre el funcionamiento de la biblioteca **GLib** (comparación entre funciones similares en la documentación oficial, búsqueda de ejemplos de uso, etc.).
