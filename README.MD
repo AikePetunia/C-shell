@@ -75,3 +75,4 @@ Al finalizar, se hacía un *commit* del trabajo, siempre detallando en el mensaj
 *   Funcionamiento de las syscalls (diferencias, cuales usar, etc). Le dimos el google slides a gemini y nos guiabamos a partir de ahí.
 
 ## Enlace al Video
+https://youtu.be/ZIF70Fp49Zs
